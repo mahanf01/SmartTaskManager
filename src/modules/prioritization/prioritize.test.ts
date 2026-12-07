@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daysBetween, isValidDate } from "./dates";
-import { prioritize, priorityOf, urgency } from "./prioritize";
+import { prioritize, priorityOf, urgencyOf, type PrioritizableTask } from "./prioritize";
 
 const TODAY = "2026-11-23";
 
@@ -18,20 +18,20 @@ const example = [
   task("Prüfung lernen", 9, "2026-11-26"), // in 3 Tagen
 ];
 
-describe("urgency", () => {
+describe("urgencyOf – Regel aus Phase 1 (ohne Aufwand, Zeitempfindlichkeit normal)", () => {
   it("ist 1 ohne Frist", () => {
-    expect(urgency(null, TODAY)).toBe(1);
+    expect(urgencyOf(task("x", 5, null), TODAY)).toBe(1);
   });
 
   it("ist 10 bei Frist heute oder überfällig", () => {
-    expect(urgency("2026-11-23", TODAY)).toBe(10);
-    expect(urgency("2026-11-01", TODAY)).toBe(10);
+    expect(urgencyOf(task("x", 5, "2026-11-23"), TODAY)).toBe(10);
+    expect(urgencyOf(task("x", 5, "2026-11-01"), TODAY)).toBe(10);
   });
 
   it("ist 10 − Tage bis zur Frist, mindestens 1", () => {
-    expect(urgency("2026-11-24", TODAY)).toBe(9);
-    expect(urgency("2026-12-02", TODAY)).toBe(1); // 9 Tage
-    expect(urgency("2026-12-23", TODAY)).toBe(1); // 30 Tage
+    expect(urgencyOf(task("x", 5, "2026-11-24"), TODAY)).toBe(9);
+    expect(urgencyOf(task("x", 5, "2026-12-02"), TODAY)).toBe(1); // 9 Tage
+    expect(urgencyOf(task("x", 5, "2026-12-23"), TODAY)).toBe(1); // 30 Tage
   });
 });
 
@@ -83,7 +83,66 @@ describe("prioritize", () => {
   });
 });
 
+describe("urgencyOf – Aufwand und Fortschritt (Kapitel 7.2)", () => {
+  const in5 = "2026-11-28";
+  const u = (extra: Partial<PrioritizableTask>, dueDate: string | null = in5) =>
+    urgencyOf({ ...task("x", 5, dueDate), ...extra }, TODAY);
+
+  it("rechnet mit dem Puffer: Tage bis zur Frist minus Restaufwand", () => {
+    expect(u({})).toBe(5);
+    expect(u({ effort: "small" })).toBe(5); // unter 1 Stunde zählt nicht
+    expect(u({ effort: "half_day" })).toBe(6); // Puffer 4,5 → 5,5 → aufgerundet
+    expect(u({ effort: "day" })).toBe(6);
+    expect(u({ effort: "multi_day" })).toBe(8); // Puffer 2
+  });
+
+  it("zieht den Fortschritt vom Aufwand ab", () => {
+    expect(u({ effort: "multi_day", progress: 50 })).toBe(7); // Rest 1,5, Puffer 3,5 → 6,5 → 7
+    expect(u({ effort: "multi_day", progress: 100 })).toBe(5);
+    expect(u({ effort: "half_day", progress: 30 })).toBe(5); // Rest 0,35, Puffer 4,65 → 5,35
+  });
+
+  it("ist 10, wenn der Restaufwand nicht mehr in die Zeit bis zur Frist passt", () => {
+    expect(u({ effort: "multi_day" }, "2026-11-25")).toBe(10);
+  });
+});
+
+describe("urgencyOf – Zeitempfindlichkeit (Kapitel 7.2)", () => {
+  const u = (timeSensitivity: PrioritizableTask["timeSensitivity"], dueDate: string | null, createdAt?: string) =>
+    urgencyOf({ ...task("x", 5, dueDate, createdAt), timeSensitivity }, TODAY);
+
+  it("niedrig: bleibt lange bei 1 und steigt kurz vor der Frist steil an", () => {
+    expect(u("low", "2026-11-28")).toBe(1); // 5 Tage
+    expect(u("low", "2026-11-25")).toBe(6); // 2 Tage
+    expect(u("low", "2026-11-24")).toBe(8); // morgen
+  });
+
+  it("hoch: steigt schon früh an", () => {
+    expect(u("high", "2026-11-28")).toBe(8); // 10 − 2,5 = 7,5 → 8
+    expect(u("high", "2026-12-03")).toBe(5); // 10 Tage
+  });
+
+  it("überfällig oder heute fällig ist immer 10", () => {
+    expect(u("low", "2026-11-23")).toBe(10);
+    expect(u("low", "2026-11-20")).toBe(10);
+  });
+
+  it("ohne Frist: hoch steigt pro Tag seit dem Anlegen um 1, sonst bleibt es bei 1", () => {
+    expect(u("high", null, "2026-11-23T08:00:00Z")).toBe(1);
+    expect(u("high", null, "2026-11-20T08:00:00Z")).toBe(4);
+    expect(u("high", null, "2026-10-01T08:00:00Z")).toBe(10);
+    expect(u("normal", null, "2026-10-01T08:00:00Z")).toBe(1);
+    expect(u("low", null, "2026-10-01T08:00:00Z")).toBe(1);
+  });
+});
+
 describe("priorityOf", () => {
+  it("liefert Tage bis zur Frist, Restaufwand und Puffer für die Begründung", () => {
+    const p = priorityOf({ ...task("x", 5, "2026-11-28"), effort: "multi_day", progress: 50 }, TODAY);
+    expect(p).toMatchObject({ daysLeft: 5, remainingDays: 1.5, bufferDays: 3.5 });
+    expect(priorityOf(task("x", 5, null), TODAY)).toMatchObject({ daysLeft: null, remainingDays: 0, bufferDays: null });
+  });
+
   it("markiert nur Fristen vor heute als überfällig", () => {
     expect(priorityOf(task("x", 5, "2026-11-22"), TODAY).overdue).toBe(true);
     expect(priorityOf(task("x", 5, TODAY), TODAY).overdue).toBe(false);
