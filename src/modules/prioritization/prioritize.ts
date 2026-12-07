@@ -72,5 +72,9 @@ export function prioritize<T extends PrioritizableTask>(
     return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0;
   });
 
-  return withPriority.map(({ sortKey: _sortKey, ...rest }) => rest as T & Priority);
+  return withPriority.map((task) => {
+    const result: Partial<typeof task> = { ...task };
+    delete result.sortKey;
+    return result as T & Priority;
+  });
 }
