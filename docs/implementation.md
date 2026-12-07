@@ -143,7 +143,7 @@ Umgesetzt im Anschluss an Phase 3 auf dem Branch `smart-priority` (US13–US16, 
 ### Ablauf „✨ Vorschlag“
 
 1. Der Code sucht im Titel nach einer Frist und setzt sie ins Datumsfeld („Steuer bis Freitag“ → Titel „Steuer“, Frist Freitag).
-2. Beim ersten Klick lädt der Browser das Modell (ca. 118 MB, mit Fortschrittsanzeige) und wandelt die rund 50 Beispielaufgaben einmal in Vektoren um.
+2. Beim ersten Klick lädt der Browser Modell und Laufzeit (zusammen ca. 150 MB, mit Fortschrittsanzeige) und wandelt die rund 50 Beispielaufgaben einmal in Vektoren um.
 3. Der Titel wird in einen Vektor umgewandelt und mit den Beispielen verglichen. Die fünf ähnlichsten bestimmen Wichtigkeit (gewichteter Mittelwert), Aufwand und Zeitempfindlichkeit (gewichtete Mehrheit). Gewicht = Ähnlichkeit hoch 4.
 4. Ist kein Beispiel ähnlich genug (Ähnlichkeit unter 0,35), gibt es keinen Vorschlag. Alle Felder bleiben änderbar.
 
@@ -153,7 +153,7 @@ Umgesetzt im Anschluss an Phase 3 auf dem Branch `smart-priority` (US13–US16, 
 - **Embedding-Modell statt generativem Modell:** gleiche Eingabe ergibt immer denselben Vorschlag, 118 MB statt ca. 500 MB, läuft ohne WebGPU auch in Firefox (WebAssembly). Begründung und Alternativen: ADR-005.
 - **Wichtigkeit ohne Termin:** Die Beispiele bewerten nur die Sache. Die Zeit fließt allein über die Dringlichkeit ein, sonst würde sie doppelt zählen (requirements.md #20).
 - **Nur Vorschlag, keine Entscheidung:** Das Modell füllt Felder vor, sortiert wird mit der festen Formel. Die Reihenfolge bleibt nachvollziehbar und testbar.
-- **Laufzeit selbst ausgeliefert:** Die WebAssembly-Datei von ONNX Runtime liegt im Build der App, das Modell kommt vom Hugging-Face-CDN. Übertragen wird dabei nur das Modell, keine Nutzerdaten.
+- **Herkunft der Dateien:** Das Modell (ca. 118 MB) kommt vom Hugging-Face-CDN, die Laufzeit ONNX Runtime (WebAssembly, ca. 25 MB) lädt Transformers.js von jsDelivr. Beide Anfragen holen nur Dateien; Aufgabentitel werden nicht übertragen. Selbst ausliefern wäre möglich, hätte aber den Build um ca. 25 MB vergrößert, ohne Datenschutzgewinn.
 
 ### Qualität der Vorschläge
 
@@ -170,7 +170,7 @@ Die Einstellungen (5 Nachbarn, Gewicht hoch 4, Modell) wurden an genau diesen 28
 
 ### Einschränkungen
 
-- Erster Vorschlag braucht einmalig ca. 120 MB Download; auf langsamen Geräten einige Sekunden Rechenzeit.
+- Erster Vorschlag braucht einmalig ca. 150 MB Download (Modell und Laufzeit); auf langsamen Geräten einige Sekunden Rechenzeit.
 - Aufgaben, die keinem Beispiel ähneln, bekommen schwache Vorschläge (z. B. „Masterarbeit Kapitel 3“ → Wichtigkeit 5 statt 9). Abhilfe: Beispiele ergänzen.
 - „Tage seit dem Anlegen“ (Zeitempfindlichkeit hoch ohne Frist) nutzt das UTC-Datum des Anlegens; kurz nach Mitternacht kann das einen Tag abweichen.
 

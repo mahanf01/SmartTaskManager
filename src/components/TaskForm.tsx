@@ -79,10 +79,10 @@ export function TaskForm({
       setTitle(parsed.title);
     }
     try {
-      setHint("Lade das AI-Modell (einmalig ca. 120 MB) …");
+      setHint("Lade das AI-Modell (einmalig ca. 150 MB) …");
       const { suggest: suggestWithModel } = await import("@/modules/suggestions/model");
       const suggestion = await suggestWithModel(parsed.title, (percent) =>
-        setHint(`Lade das AI-Modell (einmalig ca. 120 MB) … ${percent} %`),
+        setHint(`Lade das AI-Modell (einmalig ca. 150 MB) … ${percent} %`),
       );
       if (suggestion) {
         setImportance(suggestion.importance);

@@ -13,7 +13,7 @@ Beim Anlegen sollen Wichtigkeit, Aufwand und Zeitempfindlichkeit vorgeschlagen w
 - Das Modell wandelt Titel in Bedeutungs-Vektoren um. Der Vorschlag kommt von den fünf ähnlichsten von rund 50 bewerteten Beispielaufgaben (`src/modules/suggestions/examples.ts`), gewichtet nach Ähnlichkeit (k-nächste Nachbarn).
 - **Die Frist erkennt kein Modell**, sondern feste Regeln im Code (`parse-due-date.ts`). Datumsrechnung muss stimmen und testbar sein.
 - **Das Modell entscheidet nicht über die Reihenfolge.** Es füllt nur Formularfelder vor, die der Nutzer prüft. Sortiert wird weiter mit der festen Formel (requirements.md Kapitel 7.2).
-- Geladen wird das Modell erst beim ersten Klick auf „Vorschlag“; danach liegt es im Browser-Cache. Die Laufzeit (WebAssembly) liefert die App selbst aus, das Modell kommt vom Hugging-Face-CDN.
+- Geladen wird das Modell erst beim ersten Klick auf „Vorschlag“; danach liegt es im Browser-Cache. Das Modell kommt vom Hugging-Face-CDN, die Laufzeit (ONNX Runtime als WebAssembly) von jsDelivr; übertragen werden dabei nur Dateien, keine Aufgabentitel.
 
 ## Betrachtete Alternativen
 
@@ -26,6 +26,6 @@ Beim Anlegen sollen Wichtigkeit, Aufwand und Zeitempfindlichkeit vorgeschlagen w
 
 - Kosten 0 €, keine Aufgabentitel auf fremden Servern, kein zusätzlicher Server.
 - Gleicher Titel ergibt immer denselben Vorschlag (deterministisch). Die Qualität ist mit `npm run evaluate:ai` an Aufgaben außerhalb der Beispiele messbar (Ergebnisse in ai-usage.md).
-- Einmalig ca. 120 MB Download pro Browser; auf langsamen Geräten dauert der erste Vorschlag einige Sekunden.
+- Einmalig ca. 150 MB Download pro Browser (Modell und Laufzeit); auf langsamen Geräten dauert der erste Vorschlag einige Sekunden.
 - Neue Abhängigkeit `@huggingface/transformers` (nur im Browser geladen). Sie bringt für Node große Laufzeit-Pakete mit, die nur beim Installieren Platz brauchen, nicht in der ausgelieferten App.
 - Die Vorschläge sind nur so gut wie die Beispiele. Fehlt eine Art von Aufgabe, liegt der Vorschlag daneben; der Nutzer korrigiert ihn. Neue Beispiele verbessern das ohne Codeänderung.
