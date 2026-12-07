@@ -1,13 +1,13 @@
 # AI-Einsatz und Reflexion – SmartTaskManager
 
-Dieses Dokument beschreibt, wie AI in Phase 1 (Anforderungsanalyse) und Phase 2 (Architektur & Design) eingesetzt wurde und was wir daraus gelernt haben.
+Dieses Dokument beschreibt, wie AI in Phase 1 (Anforderungsanalyse), Phase 2 (Architektur & Design) und Phase 3 (Implementierung) eingesetzt wurde und was wir daraus gelernt haben.
 
 ## Eingesetzte Tools
 
 | Tool | Zweck |
 |---|---|
 | Claude (Chat) | Ideen sammeln, User Stories formulieren, Anforderungen auf Widersprüche prüfen |
-| Claude Code | Phase 1: Aufbereitung der Ergebnisse als Markdown-Dokumentation (README, requirements, mvp, ai-usage), Review gegen die Aufgabenstellung. Phase 2: Architekturvarianten, Entwürfe für architecture, data-model, api, hosting und ADRs, Recherche mit Websuche, Review durch mehrere unabhängige AI-Prüfer |
+| Claude Code | Phase 1: Aufbereitung der Ergebnisse als Markdown-Dokumentation (README, requirements, mvp, ai-usage), Review gegen die Aufgabenstellung. Phase 2: Architekturvarianten, Entwürfe für architecture, data-model, api, hosting und ADRs, Recherche mit Websuche, Review durch mehrere unabhängige AI-Prüfer. Phase 3: Code in kleinen Schritten generieren, Fehler analysieren, Refactoring |
 
 ## Einsatz in der Anforderungsanalyse
 
@@ -233,3 +233,69 @@ Ein Teammitglied hat unabhängig davon mit Claude Code eine eigene Architektur e
 **Was wir gut erklären können:** Den Aufbau der App (Browser, Next.js-App, Supabase), die Priorisierungsregel und die Gründe für unsere Entscheidungen. Bei den Sicherheitsthemen kennen wir die Idee dahinter: RLS sorgt dafür, dass die Datenbank jedem Nutzer nur seine eigenen Aufgaben zeigt, und der CSRF-Schutz verhindert, dass fremde Websites im Namen eines angemeldeten Nutzers Anfragen auslösen. Die technischen Details wollen wir uns bei der Umsetzung genauer ansehen.
 
 **Was wir in Phase 3 anders machen:** Wir wollen der AI gezielt verschiedene Rollen geben, zum Beispiel Entwickler, Tester und Security-Reviewer. Das Council hat gezeigt, dass getrennte Blickwinkel Fehler finden, die in einem einzelnen Gespräch nicht auffallen. Davon erwarten wir uns genauere Antworten und bessere Qualität. Außerdem wollen wir unseren Kontext gleich am Anfang mitgeben und Code erst übernehmen, wenn wir ihn selbst verstehen.
+
+---
+
+# Phase 3 – Implementierung
+
+**Tool:** Claude Code (liest das Repository, schreibt Code, führt Build, Linter, Typprüfung und Tests aus).
+
+**Vorgehen:** Kein „Bau mir die App“-Prompt. Die AI hat das MVP in kleinen Schritten umgesetzt, jeder Schritt wurde sofort geprüft (`npm test`, `npm run lint`, `npm run typecheck`, `next build`) und einzeln committet. Die Reihenfolge folgt der Architektur: Projekt, Priorisierung mit Tests, Migration, Supabase-Clients, Auth-API, Aufgaben-API, Konto löschen, Oberfläche. Die Git-Historie auf dem Branch `phase-3` zeigt diese Schritte.
+
+**Prompt zum Start (sinngemäß):**
+> „Hier ist die Aufgabenstellung für Phase 3. Setze das MVP auf Basis von architecture.md, data-model.md und api.md um, in kleinen, einzeln geprüften Schritten.“
+
+## 1. Neue Funktion generieren: Priorisierungsregel
+
+**Prompt (sinngemäß):**
+> „Implementiere die Priorisierungsregel aus requirements.md Kapitel 7 als reine Funktion `prioritize(tasks, today)` und schreibe Tests mit dem Beispiel aus Kapitel 7 und dem Demo-Ablauf aus mvp.md.“
+
+**Ergebnis:** `src/modules/prioritization/` mit `prioritize.ts`, `dates.ts` und 12 Tests. Die Tests prüfen die Reihenfolge aus Kapitel 7, den Demo-Schritt 4 (Gleichstand bei 8,2, frühere Frist gewinnt), die Zeitumstellung und Rundungsfehler (0,6 × 6 + 0,4 × 4).
+
+**Iterationen (komplexere Funktion):**
+
+1. Erste Version: Sortierung mit Hilfsfeld `sortKey`, das am Ende wieder entfernt wurde.
+2. Der Linter meldete das entfernte Feld als „unbenutzt“. Der erste Fix der AI (Feld per `delete` entfernen und das Ergebnis per Typumwandlung zurechtbiegen) bestand zwar den Linter, brach aber die TypeScript-Prüfung (siehe Abschnitt 3).
+3. Finale Version: Sortierschlüssel getrennt von der Aufgabe gehalten, Vergleich in zwei benannte Funktionen (`compareDueDates`, `compareCreatedAt`) aufgeteilt. Dabei wurde auch der Vergleich von `createdAt` von Textvergleich auf Zeitvergleich umgestellt: Die Datenbank liefert Zeitstempel als `+00:00`, die API als `Z` – ein Textvergleich wäre bei gemischten Formaten falsch.
+
+## 2. Veraltetes Wissen der AI: Next.js 16 und Supabase
+
+**Problem:** Die AI kannte Next.js 16.4 und die aktuelle Version von `@supabase/ssr` nicht aus ihrem Training. Das neue Next.js-Projekt enthielt eine Datei `AGENTS.md` mit dem Hinweis, vor dem Schreiben von Code die mitgelieferte Doku zu lesen.
+
+**Was die AI dort gefunden hat:**
+
+- Die in Phase 2 geplante „Middleware“ heißt seit Next.js 16 **Proxy** (`proxy.ts`). Mit dem alten Namen hätte die AI eine veraltete Datei angelegt.
+- `@supabase/ssr` übergibt beim Setzen der Cookies zusätzlich Cache-Header, die verhindern, dass ein CDN die Session eines Nutzers an andere ausliefert. Der Proxy setzt diese Header jetzt.
+- Bestätigt: Die Cookies sind standardmäßig **nicht** `HttpOnly` (Phase-2-Aussage aus dem Council-Review). Die App setzt `HttpOnly` explizit.
+
+**Lehre:** Bei aktuellen Framework-Versionen ist die mitgelieferte Doku verlässlicher als das Wissen der AI. Der Hinweis in `AGENTS.md` hat genau das bewirkt.
+
+## 3. AI-Code korrigiert: Lint-Fix bricht die Typprüfung
+
+**AI-Vorschlag:** Um die Lint-Warnung „`_sortKey` ist unbenutzt“ zu beheben, hat die AI das Feld mit `delete` entfernt und das Ergebnis mit `as T & Priority` umgewandelt. Linter und Tests waren grün, der Commit war schon gemacht.
+
+**Fehler:** Erst die anschließende TypeScript-Prüfung (`tsc --noEmit`) schlug fehl: Die Typumwandlung war unzulässig. Die AI hatte nach dem Fix nur Linter und Tests laufen lassen, nicht die Typprüfung.
+
+**Korrektur:** Statt die Typumwandlung zu erzwingen (`as unknown as …`), wurde die Sortierung umgebaut (siehe Abschnitt 1, Iteration 3). Seitdem läuft vor jedem Commit auch `npm run typecheck`.
+
+**Lehre:** Ein Fix, der eine Warnung verschwinden lässt, ist nicht automatisch richtig. Erst alle Prüfungen zusammen zeigen, ob der Code stimmt.
+
+## 4. Refactoring: Laden der Listen
+
+**Ausgangslage:** Die Seiten „Offen“ und „Erledigt“ enthielten denselben Code zum Laden und Neuladen. Die neue React-Lint-Regel `react-hooks/set-state-in-effect` meldete ihn als Fehler.
+
+**Erster AI-Vorschlag:** Die Regel mit `eslint-disable` abschalten. Verworfen, weil damit nur die Meldung verschwindet und die Doppelung bleibt.
+
+**Umsetzung:** Gemeinsamer Hook `useTasks` (`src/lib/use-tasks.ts`): lädt die Liste, bricht veraltete Antworten ab und lädt nach jeder Änderung neu. Beide Seiten sind dadurch deutlich kürzer.
+
+## 5. Abhängigkeiten und Sicherheit geprüft
+
+- **Versionen:** Die AI hat nur Paketversionen installiert, die mindestens zwei Wochen alt waren (`npm install --before=…`), und alle Versionen exakt festgelegt. Frisch veröffentlichte Versionen sind das häufigste Einfallstor für kompromittierte Pakete.
+- **`npm audit`:** meldete eine kritische Schwachstelle in `cross-spawn` (nur über ESLint, nur unter Windows ausnutzbar) und eine niedrige in `minimatch`. Mit `npm audit fix` behoben, jetzt 0 Schwachstellen.
+- **Wenige Pakete:** Zusätzlich zum Next.js-Projekt nur `@supabase/supabase-js`, `@supabase/ssr`, `zod` und `vitest`.
+- **Zugangsdaten:** nur in `.env.local` (in `.gitignore`), Vorlage in `.env.example`. Kein Wert mit `NEXT_PUBLIC_`-Präfix, der Secret Key wird nur im Modul `account` gelesen.
+
+## 6. Weitere Unterschiede zwischen Plan und Umsetzung
+
+Die Abweichungen von der Architektur aus Phase 2 sind in [implementation.md, Kapitel 5](implementation.md#5-abweichungen-von-der-architektur) dokumentiert (u. a. Proxy nur vor Seiten, `secure`-Cookie nur in Produktion).
+
