@@ -76,3 +76,13 @@ export async function parseJsonBody<T>(request: Request, schema: z.ZodType<T>): 
   const result = schema.safeParse(body);
   return result.success ? { ok: true, data: result.data } : { ok: false, response: validationError(result.error) };
 }
+
+/** Fängt unerwartete Fehler ab: Details nur ins Server-Log, nach außen nur 500. */
+export async function handleErrors(handler: () => Promise<NextResponse>): Promise<NextResponse> {
+  try {
+    return await handler();
+  } catch (error) {
+    console.error(error);
+    return errors.internal();
+  }
+}
