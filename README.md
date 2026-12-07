@@ -43,6 +43,10 @@ Das MVP enthält nur die Must-Anforderungen:
 
 Erinnerungen, Anpinnen und Kategorien folgen nach dem MVP. Details siehe [docs/mvp.md](docs/mvp.md).
 
+## Live-Version
+
+<https://smarttaskmanager-amber.vercel.app> (Vercel, Region Frankfurt). Für die Registrierung reicht eine beliebige Adresse im E-Mail-Format, es werden keine E-Mails verschickt.
+
 ## Setup und Start
 
 ### Voraussetzungen
@@ -102,7 +106,16 @@ Die App läuft unter <http://localhost:3000>. Fehlen Umgebungsvariablen, nennt d
 
 ### Deployment auf Vercel
 
-Repository in Vercel importieren und dieselben drei Umgebungsvariablen in den Projekteinstellungen setzen. Die Region Frankfurt ist in `vercel.json` festgelegt.
+Entweder das Repository in Vercel importieren oder mit der CLI aus dem Projektordner deployen:
+
+```bash
+npx vercel login
+npx vercel link
+npx vercel env add SUPABASE_URL production   # ebenso die beiden Keys
+npx vercel deploy --prod
+```
+
+Die Region Frankfurt ist in `vercel.json` festgelegt.
 
 ## Projektphasen
 
@@ -110,7 +123,7 @@ Repository in Vercel importieren und dieselben drei Umgebungsvariablen in den Pr
 |---|---|---|
 | Phase 1 | Anforderungsanalyse: Problem, Zielgruppe, User Stories, Anforderungen, MoSCoW, MVP-Scope, Prüfung auf Widersprüche | ✅ abgeschlossen |
 | Phase 2 | Architektur & Design: Architekturvarianten, Technologiewahl, Architekturdiagramm, Datenmodell, API-Design, ADRs, Hosting-Vergleich | ✅ abgeschlossen |
-| Phase 3 | Implementierung des MVP mit AI-Unterstützung | 🚧 in Arbeit |
+| Phase 3 | Implementierung des MVP mit AI-Unterstützung | ✅ abgeschlossen |
 
 ## Dokumentation
 

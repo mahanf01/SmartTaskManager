@@ -92,8 +92,32 @@ Bewusst wenige Pakete. Alle Versionen sind in `package.json` exakt festgelegt un
 | `vitest` (dev) | Unit-Tests |
 | `eslint`, `eslint-config-next`, `typescript` (dev) | Codequalität |
 
-## 7. Bekannte Einschränkungen
+## 7. Prüfung und Deployment
+
+**Automatisch:** `npm test` (18 Unit-Tests für Priorisierung und Eingabeprüfung), `npm run lint`, `npm run typecheck`, `npm run build`. Alle grün.
+
+**Manuell gegen die echte Datenbank** (lokal und auf Vercel), mit zwei Testkonten:
+
+| Geprüft | Ergebnis |
+|---|---|
+| Registrieren, gleiche E-Mail nochmal | `201`, dann `409` |
+| Login mit falschem / richtigem Passwort, Logout | `401` / `200`, Logout `204`, danach `401` |
+| Anlegen, Bearbeiten, Frist entfernen, Abhaken, Rückgängig, Löschen | wie in api.md; Scores nachgerechnet (8,4 / 7,6 überfällig / 3,4 / 1,0) |
+| Leerer Titel, Wichtigkeit 11, leerer PATCH, fehlendes `today` | `400` mit Meldung pro Feld |
+| Body ohne JSON-Content-Type | `415` |
+| Zweites Konto liest, ändert, löscht Aufgaben des ersten | leere Liste bzw. `404` |
+| Direkter Zugriff auf die Tabelle ohne Login | von der Datenbank abgelehnt |
+| Konto löschen mit falschem / richtigem Passwort | `401` und weiter angemeldet / `204`, danach kein Login mehr möglich |
+| Session-Cookie | `HttpOnly`, auf Vercel zusätzlich `Secure` |
+| Oberfläche: Demo-Ablauf aus mvp.md im Browser | vom Team durchgeklickt, funktioniert |
+
+Systematische Tests folgen in Phase 4.
+
+**Deployment:** <https://smarttaskmanager-amber.vercel.app>, Vercel Hobby, Region `fra1`. Die drei Umgebungsvariablen sind in Vercel hinterlegt, der Secret Key als „sensitive“ (im Dashboard nicht mehr lesbar).
+
+## 8. Bekannte Einschränkungen
 
 - **Rate-Limit beim Login (R8):** Alle Login-Anfragen kommen vom eigenen Server, die Limits von Supabase gelten daher für alle Nutzer gemeinsam. Für das MVP mit Testkonten akzeptiert.
 - **Auth-Protokolle (R11):** Beim Löschen eines Kontos bleiben Protokolleinträge bei Supabase bestehen (requirements.md #17).
+- **Kein Passwort zurücksetzen:** F10 ist nicht Teil des MVP. Ein vergessenes Passwort lässt sich nur durch Löschen des Kontos im Supabase-Dashboard lösen.
 - **Bestätigungsdialoge** nutzen `window.confirm()`. Einfach und barrierearm, aber nicht gestaltbar.
