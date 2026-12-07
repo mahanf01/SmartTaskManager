@@ -55,26 +55,28 @@ export function prioritize<T extends PrioritizableTask>(
   tasks: readonly T[],
   today: string,
 ): (T & Priority)[] {
-  const withPriority = tasks.map((task) => {
+  const entries = tasks.map((task) => {
     const priority = priorityOf(task, today);
-    return { ...task, ...priority, sortKey: scoreTimesTen(task.importance, priority.urgency) };
+    return {
+      task: { ...task, ...priority },
+      sortKey: scoreTimesTen(task.importance, priority.urgency),
+    };
   });
 
-  withPriority.sort((a, b) => {
-    if (a.sortKey !== b.sortKey) {
-      return b.sortKey - a.sortKey;
-    }
-    if (a.dueDate !== b.dueDate) {
-      if (a.dueDate === null) return 1;
-      if (b.dueDate === null) return -1;
-      return a.dueDate < b.dueDate ? -1 : 1;
-    }
-    return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0;
-  });
+  entries.sort((a, b) => b.sortKey - a.sortKey || compareDueDates(a.task, b.task) || compareCreatedAt(a.task, b.task));
 
-  return withPriority.map((task) => {
-    const result: Partial<typeof task> = { ...task };
-    delete result.sortKey;
-    return result as T & Priority;
-  });
+  return entries.map((entry) => entry.task);
+}
+
+/** Frühere Frist zuerst, Aufgaben ohne Frist zuletzt. */
+function compareDueDates(a: PrioritizableTask, b: PrioritizableTask): number {
+  if (a.dueDate === b.dueDate) return 0;
+  if (a.dueDate === null) return 1;
+  if (b.dueDate === null) return -1;
+  return a.dueDate < b.dueDate ? -1 : 1;
+}
+
+/** Ältere Aufgabe zuerst. */
+function compareCreatedAt(a: PrioritizableTask, b: PrioritizableTask): number {
+  return Date.parse(a.createdAt) - Date.parse(b.createdAt);
 }
