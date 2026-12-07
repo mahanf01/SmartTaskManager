@@ -7,7 +7,7 @@ import { MIN_SIMILARITY, suggestFromNeighbors } from "../src/modules/suggestions
 
 const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 
-// Eigene Bewertung des Teams, andere Formulierungen als in den Beispielen
+// Soll-Bewertung (von der AI vorgeschlagen, vom Team zu prüfen), andere Formulierungen als in den Beispielen
 const TEST_SET: LabeledExample[] = [
   { text: "Klausur Mathe vorbereiten", importance: 9, effort: "multi_day", timeSensitivity: "low" },
   { text: "Masterarbeit Kapitel 3", importance: 9, effort: "multi_day", timeSensitivity: "low" },

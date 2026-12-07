@@ -157,7 +157,7 @@ Umgesetzt im Anschluss an Phase 3 auf dem Branch `smart-priority` (US13–US16, 
 
 ### Qualität der Vorschläge
 
-`npm run evaluate:ai` vergleicht die Vorschläge mit der Bewertung des Teams an 28 Aufgaben, die nicht in den Beispielen stehen:
+`npm run evaluate:ai` vergleicht die Vorschläge mit einer Soll-Bewertung (von der AI vorgeschlagen, vom Team zu prüfen) an 28 Aufgaben, die nicht in den Beispielen stehen:
 
 | Messgröße | Ergebnis |
 |---|---|

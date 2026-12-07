@@ -332,7 +332,7 @@ Nach dem MVP hat das Team gefragt, was an der App eigentlich „smart“ ist. Di
 
 **Prompt (sinngemäß):** „Prüfe, wie gut die Vorschläge an Aufgaben sind, die nicht in den Beispielen stehen.“
 
-**Ergebnis:** Auswertungsskript `scripts/evaluate-suggestions.mts` mit 28 vom Team bewerteten Testaufgaben. Danach hat die AI zwei Modelle und verschiedene Einstellungen verglichen (Auszug):
+**Ergebnis:** Auswertungsskript `scripts/evaluate-suggestions.mts` mit 28 Testaufgaben. Die Soll-Bewertung der Testaufgaben und der rund 50 Beispiele hat die AI vorgeschlagen; das Team muss sie noch durchsehen, denn die Messung ist nur so gut wie diese Bewertung. Danach hat die AI zwei Modelle und verschiedene Einstellungen verglichen (Auszug):
 
 | Variante | Wichtigkeit Ø Abweichung | ±1 | Aufwand | Zeitempf. |
 |---|---|---|---|---|
