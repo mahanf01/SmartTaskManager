@@ -317,6 +317,7 @@ Nach dem MVP hat das Team gefragt, was an der App eigentlich „smart“ ist. Di
 | 2 | kleines generatives Modell, das Frist und Wichtigkeit liefert | „Kann man das Datum nicht in einen int umwandeln?“ | Modell rechnet keine Daten, der Code liefert die Zahlen |
 | 3 | Modell soll die Zeit **nicht** beachten, sonst zählt sie doppelt | „Zeit ist doch auch wichtig“ – und nicht linear: Ein Tag ohne Küche putzen ist schlimmer als ein Tag weniger Lernen drei Wochen vor der Prüfung | neues Merkmal **Zeitempfindlichkeit**: Das Modell bewertet einmal, *wie* eine Aufgabe auf Zeit reagiert; der Code rechnet täglich mit den Resttagen |
 | 4 | Aufwand als Feld | „Manche Aufgaben sind nicht nach einem Mal fertig“ | Fortschritt als Schieberegler, Restaufwand und Puffer |
+| 5 | Bachelorarbeit: Zeitempfindlichkeit „niedrig“ | „Eine Woche vor der Deadline ist sie doch kritisch, sie bleibt ja nicht durchgehend niedrig“ | Nachgerechnet: D lag eine Woche vorher erst bei 2. Ursache war nicht die Kurve, sondern die größte Aufwandsstufe (3 Tage). Neue Stufe „mehrere Wochen“ (14 Tage), Beschriftung präzisiert (requirements.md #21) |
 
 **Unterschied AI-Vorschlag und Ergebnis:** Die AI hatte Zeit und Semantik strikt getrennt und den Einwand in Schritt 3 zunächst nur als „Doppelzählung“ gesehen. Der Hinweis des Teams, dass Zeitdruck je nach Aufgabe unterschiedlich wirkt, war der eigentliche Gewinn der Erweiterung. Die Lösung verbindet beides: Das Modell liefert die Semantik einmal beim Anlegen, die Formel bleibt deterministisch (requirements.md Kapitel 7.2, #20).
 

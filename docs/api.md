@@ -63,7 +63,7 @@ Zu F10 siehe [Ablauf Passwort zurücksetzen](#ablauf-passwort-zurücksetzen-shou
 | `title` | string | 1–200 Zeichen, ohne führende/nachfolgende Leerzeichen |
 | `dueDate` | string \| null | `YYYY-MM-DD` oder `null` (keine Frist) |
 | `importance` | integer | 1–10 |
-| `effort` | string \| null | `small`, `half_day`, `day`, `multi_day` oder `null` (unbekannt) |
+| `effort` | string \| null | `small`, `half_day`, `day`, `multi_day`, `multi_week` oder `null` (unbekannt) |
 | `progress` | integer | 0–100 in Zehnerschritten |
 | `timeSensitivity` | string | `low`, `normal`, `high` |
 | `completedAt` | string \| null | `null` = offen |

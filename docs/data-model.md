@@ -26,7 +26,7 @@ erDiagram
     text title "1–200 Zeichen, getrimmt, Pflicht"
     date due_date "optional, Datum ohne Uhrzeit"
     smallint importance "1–10, Standard 5"
-    text effort "optional: small, half_day, day, multi_day"
+    text effort "optional: small, half_day, day, multi_day, multi_week"
     smallint progress "0–100 in Zehnerschritten, Standard 0"
     text time_sensitivity "low, normal, high, Standard normal"
     timestamptz completed_at "NULL = offen"
@@ -45,7 +45,7 @@ erDiagram
 | `title` | `text` | ja | – | getrimmt gespeichert, 1–200 Zeichen | F2, US2 |
 | `due_date` | `date` | nein | `NULL` | Datum ohne Uhrzeit; `NULL` = keine Frist | F3, US3 |
 | `importance` | `smallint` | ja | `5` | 1 bis 10 | F3, US4 |
-| `effort` | `text` | nein | `NULL` | `small`, `half_day`, `day`, `multi_day`; `NULL` = unbekannt | F11, US13 |
+| `effort` | `text` | nein | `NULL` | `small`, `half_day`, `day`, `multi_day`, `multi_week`; `NULL` = unbekannt | F11, US13 |
 | `progress` | `smallint` | ja | `0` | 0 bis 100, nur Zehnerschritte | F11, US13 |
 | `time_sensitivity` | `text` | ja | `'normal'` | `low`, `normal`, `high` | F12, US14 |
 | `completed_at` | `timestamptz` | nein | `NULL` | `NULL` = offen, sonst Zeitpunkt des Abhakens | F5, US6 |
@@ -116,7 +116,13 @@ alter table public.tasks
 ```
 
 - Bestehende Aufgaben bekommen neutrale Standardwerte (kein Aufwand, 0 %, normal) und werden dadurch genau wie vorher sortiert (requirements.md Kapitel 7.2).
-- `text` mit `check` statt eigenem Postgres-Typ (`enum`): Neue Stufen lassen sich später ohne Typ-Migration ergänzen.
+- `text` mit `check` statt eigenem Postgres-Typ (`enum`): Neue Stufen lassen sich später ohne Typ-Migration ergänzen. Genau das war für „mehrere Wochen“ nötig (`20261208130000_add_effort_multi_week.sql`):
+
+```sql
+alter table public.tasks drop constraint tasks_effort_check;
+alter table public.tasks
+  add constraint tasks_effort_check check (effort in ('small', 'half_day', 'day', 'multi_day', 'multi_week'));
+```
 - Rechte und RLS gelten für die ganze Tabelle, also auch für die neuen Spalten. Restaufwand, Puffer und Dringlichkeit werden nicht gespeichert, sondern bei jedem Laden berechnet (hängen vom heutigen Datum ab).
 
 ## Geplante Erweiterungen

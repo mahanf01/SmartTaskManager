@@ -121,12 +121,12 @@ US13–US16 sind eine Erweiterung nach dem MVP (Stand 07.12.2026), umgesetzt im 
 - Danach ist ein Login nur noch mit dem neuen Passwort möglich.
 
 **US13 – Aufwand und Fortschritt**
-- Aufwand in vier Stufen: unter 1 Stunde, halber Tag, 1 Tag, mehrere Tage; ohne Angabe gilt er als unbekannt.
+- Aufwand in fünf Stufen: unter 1 Stunde, halber Tag, 1 Tag, mehrere Tage, mehrere Wochen; ohne Angabe gilt er als unbekannt.
 - Fortschritt per Schieberegler von 0 bis 100 % in Zehnerschritten; gespeichert wird beim Loslassen.
 - Je weniger Puffer zwischen Restaufwand und Frist bleibt, desto dringlicher ist die Aufgabe (Kapitel 7.2).
 
 **US14 – Zeitempfindlichkeit**
-- Drei Stufen: niedrig (kann warten), normal, hoch (jeder Tag zählt). Standard: normal.
+- Drei Stufen: niedrig (lange ruhig, kurz vor der Frist kritisch), normal, hoch (jeder Tag zählt). Standard: normal.
 - Hoch: Die Dringlichkeit steigt schon früh; ohne Frist steigt sie mit jedem Tag, den die Aufgabe offen ist.
 - Niedrig: Die Dringlichkeit bleibt lange gering und steigt erst kurz vor der Frist steil an.
 
@@ -229,7 +229,8 @@ Ergänzt nach dem MVP (Stand 07.12.2026, US13 und US14). Die Grundregel betracht
 
 ```
 Restaufwand R (Tage) = Aufwand × (1 − Fortschritt)
-  Aufwand: unbekannt oder unter 1 Std. = 0, halber Tag = 0,5, 1 Tag = 1, mehrere Tage = 3
+  Aufwand: unbekannt oder unter 1 Std. = 0, halber Tag = 0,5, 1 Tag = 1, mehrere Tage = 3,
+           mehrere Wochen = 14
 Puffer P = T − R
 
 Tagesgewicht g (wie viel ein Tag Puffer die Dringlichkeit senkt):
@@ -259,6 +260,13 @@ Wichtigkeit und Dringlichkeit bleiben getrennt: Die Zeit fließt nur über D ein
 
 Nach der Grundregel stünde „Prüfung lernen“ vor dem Bericht. Mit der Erweiterung rückt der Bericht nach oben: Er hat ebenfalls nur zwei Tage Puffer, und jeder Tag zählt normal. „Küche putzen“ steigt ohne Frist mit jedem Tag. Ist die Prüfung zur Hälfte gelernt (Fortschritt 50 %), bleiben 3,5 Tage Puffer, D sinkt auf 3 und der Score auf 6,6.
 
+„Niedrig“ heißt nicht „dauerhaft unwichtig“: Die Dringlichkeit bleibt lange bei 1 und wird dann steil kritisch, sobald die Zeit für die Restarbeit knapp wird. Wann das passiert, bestimmt der Restaufwand. Beispiel Bachelorarbeit (Aufwand mehrere Wochen, Zeitempfindlichkeit niedrig):
+
+| Tage bis Abgabe | 30 | 21 | 18 | 16 | 15 | 14 | 11 | 9 | 7 |
+|---|---|---|---|---|---|---|---|---|---|
+| D bei 0 % erledigt | 1 | 1 | 2 | 6 | 8 | 10 | 10 | 10 | 10 |
+| D bei 50 % erledigt | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 6 | 10 |
+
 ## 8. Widersprüche und Unklarheiten
 
 | # | Problem | Entscheidung |
@@ -283,3 +291,4 @@ Nach der Grundregel stünde „Prüfung lernen“ vor dem Bericht. Mit der Erwei
 | 18 | **Lücke:** Konto löschen war nur mit einer Bestätigung abgesichert – an einem unbeaufsichtigten, angemeldeten Rechner könnte jemand fremdes das Konto löschen. | Zum Löschen muss das Passwort erneut eingegeben werden (US11). |
 | 19 | **Lücke:** Die Grundregel kennt weder den Aufwand einer Aufgabe noch, wie schlimm ein Tag Aufschub ist. „Prüfung lernen“ und „Mail beantworten“ mit derselben Frist sind gleich dringlich. | Erweiterung um Aufwand, Fortschritt und Zeitempfindlichkeit (US13, US14, Kapitel 7.2). |
 | 20 | **Widerspruch:** Sollte das AI-Modell bei der Wichtigkeit auch die verbleibende Zeit beachten, zählt die Zeit doppelt (über D und über die Wichtigkeit). Das Modell jeden Tag neu bewerten zu lassen, wäre im Browser zu langsam und nicht reproduzierbar. | Das Modell bewertet einmal beim Anlegen die Sache (Wichtigkeit, Aufwand) und *wie* die Aufgabe auf Zeit reagiert (Zeitempfindlichkeit). Mit den aktuellen Tagen rechnet täglich der Code (Kapitel 7.2). |
+| 21 | **Lücke:** „Mehrere Tage“ (3 Tage) war die größte Aufwandsstufe. Eine Bachelorarbeit mit Zeitempfindlichkeit „niedrig“ wurde dadurch erst 3 Tage vor der Abgabe kritisch, eine Woche vorher lag D erst bei 2. | Neue Stufe „mehrere Wochen“ (14 Tage). Ohne Fortschritt wird die Arbeit 14 Tage vorher kritisch, zur Hälfte geschrieben eine Woche vorher. Die Beschriftung von „niedrig“ wurde präzisiert. |

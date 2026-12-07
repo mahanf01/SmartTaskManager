@@ -78,6 +78,7 @@ npm ci
 4. **Tabelle anlegen:** SQL Editor öffnen und die Migrationen der Reihe nach ausführen (Inhalt einfügen, „Run“):
    1. [`supabase/migrations/20261207120000_create_tasks.sql`](supabase/migrations/20261207120000_create_tasks.sql)
    2. [`supabase/migrations/20261208120000_add_effort_progress_sensitivity.sql`](supabase/migrations/20261208120000_add_effort_progress_sensitivity.sql)
+   3. [`supabase/migrations/20261208130000_add_effort_multi_week.sql`](supabase/migrations/20261208130000_add_effort_multi_week.sql)
 
 ### 3. Zugangsdaten eintragen
 
