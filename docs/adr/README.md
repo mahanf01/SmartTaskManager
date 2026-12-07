@@ -8,6 +8,7 @@ Wichtige Architekturentscheidungen werden hier als kurze Records festgehalten. E
 | [002](002-supabase-fuer-datenbank-und-auth.md) | Supabase für Datenbank und Auth | angenommen | 23.11.2026 |
 | [003](003-lokales-datum-als-api-parameter.md) | Lokales Datum des Nutzers als API-Parameter | angenommen | 23.11.2026 |
 | [004](004-hosting-vercel-und-supabase-eu.md) | Hosting auf Vercel Hobby und Supabase Free in Frankfurt | angenommen | 23.11.2026 |
+| [005](005-lokale-ai-im-browser.md) | Lokales AI-Modell im Browser für Vorschläge | angenommen | 07.12.2026 |
 
 ## Vorlage
 

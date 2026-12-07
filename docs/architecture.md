@@ -144,6 +144,7 @@ Kein Argument gegen C ist dagegen die Manipulierbarkeit der Sortierung im Browse
 | `auth` | Registrierung, Login, Logout, Session-Prüfung, Middleware zur Token-Erneuerung (über Supabase Auth) |
 | `tasks` | Aufgaben anlegen, lesen, ändern, löschen, abhaken |
 | `prioritization` | Reine Funktion: Score berechnen und Liste sortieren – keine Abhängigkeit zu DB oder UI |
+| `suggestions` | Läuft im Browser: Frist aus dem Titel erkennen (Regeln) und Wichtigkeit, Aufwand und Zeitempfindlichkeit vorschlagen (lokales AI-Modell, ADR-005). Erweiterung nach dem MVP. |
 | `account` | Konto mit allen Aufgaben löschen (Supabase Admin-API; Aufgaben werden per Fremdschlüssel mitgelöscht) |
 | `ui` | Seiten und Komponenten (Liste, Formular, Ansicht „Erledigt“) |
 
