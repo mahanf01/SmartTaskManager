@@ -43,12 +43,87 @@ Das MVP enthält nur die Must-Anforderungen:
 
 Erinnerungen, Anpinnen und Kategorien folgen nach dem MVP. Details siehe [docs/mvp.md](docs/mvp.md).
 
+## Live-Version
+
+<https://smarttaskmanager-amber.vercel.app> (Vercel, Region Frankfurt). Für die Registrierung reicht eine beliebige Adresse im E-Mail-Format, es werden keine E-Mails verschickt.
+
+## Setup und Start
+
+### Voraussetzungen
+
+- Node.js 20.9 oder neuer (mit npm)
+- Ein kostenloses Konto bei [Supabase](https://supabase.com)
+
+### 1. Abhängigkeiten installieren
+
+```bash
+git clone https://github.com/mahanf01/SmartTaskManager.git
+cd SmartTaskManager
+npm ci
+```
+
+`npm ci` installiert genau die Versionen aus `package-lock.json`.
+
+### 2. Supabase-Projekt anlegen (einmalig pro Team)
+
+1. Auf supabase.com ein neues Projekt anlegen, **Region: Frankfurt (eu-central-1)**. Die Region lässt sich später nicht ändern (NF5).
+2. **E-Mail-Bestätigung ausschalten:** Authentication → Sign In / Providers → Email → „Confirm email“ deaktivieren (requirements.md #15). Ohne diesen Schritt schlägt die Registrierung fehl.
+3. **Mindestlänge des Passworts:** im selben Bereich auf 8 Zeichen setzen (US1).
+4. **Tabelle anlegen:** SQL Editor öffnen, den Inhalt von [`supabase/migrations/20261207120000_create_tasks.sql`](supabase/migrations/20261207120000_create_tasks.sql) einfügen und ausführen.
+
+### 3. Zugangsdaten eintragen
+
+```bash
+cp .env.example .env.local
+```
+
+In `.env.local` die drei Werte aus dem Supabase-Dashboard eintragen (Project Settings → API Keys, Project URL unter Data API bzw. „Connect“):
+
+| Variable | Wert |
+|---|---|
+| `SUPABASE_URL` | Project URL, z. B. `https://abcdefghijklm.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable Key (`sb_publishable_…`) |
+| `SUPABASE_SECRET_KEY` | Secret Key (`sb_secret_…`), nur für „Konto löschen“ |
+
+`.env.local` ist in `.gitignore` und wird nie committet. Der Secret Key umgeht alle Zugriffsregeln der Datenbank: nicht weitergeben, nicht in den Code schreiben.
+
+### 4. Starten
+
+```bash
+npm run dev
+```
+
+Die App läuft unter <http://localhost:3000>. Fehlen Umgebungsvariablen, nennt die Fehlermeldung die fehlenden Namen.
+
+### Weitere Befehle
+
+| Befehl | Zweck |
+|---|---|
+| `npm test` | Unit-Tests (Vitest): Priorisierungsregel und Eingabeprüfung |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript-Prüfung |
+| `npm run build` und `npm start` | Produktions-Build lokal starten |
+
+### Deployment auf Vercel
+
+Entweder das Repository in Vercel importieren oder mit der CLI aus dem Projektordner deployen:
+
+```bash
+npx vercel login
+npx vercel link
+npx vercel env add SUPABASE_URL production   # ebenso die beiden Keys
+npx vercel deploy --prod
+```
+
+Die Region Frankfurt ist in `vercel.json` festgelegt.
+
 ## Projektphasen
 
 | Phase | Inhalt | Status |
 |---|---|---|
 | Phase 1 | Anforderungsanalyse: Problem, Zielgruppe, User Stories, Anforderungen, MoSCoW, MVP-Scope, Prüfung auf Widersprüche | ✅ abgeschlossen |
 | Phase 2 | Architektur & Design: Architekturvarianten, Technologiewahl, Architekturdiagramm, Datenmodell, API-Design, ADRs, Hosting-Vergleich | ✅ abgeschlossen |
+| Phase 3 | Implementierung des MVP mit AI-Unterstützung | ✅ abgeschlossen |
 
 ## Dokumentation
 
@@ -63,7 +138,8 @@ Erinnerungen, Anpinnen und Kategorien folgen nach dem MVP. Details siehe [docs/m
 | [docs/hosting.md](docs/hosting.md) | Hosting-Vergleich: Anbieter, Kosten, Gratis-Limits, Entscheidung |
 | [docs/diagrams/](docs/diagrams/) | Architektur- und Sequenzdiagramm als Bild |
 | [docs/adr/](docs/adr/) | Architecture Decision Records |
-| [docs/ai-usage.md](docs/ai-usage.md) | Einsatz von AI in Phase 1 und 2 und Reflexion |
+| [docs/implementation.md](docs/implementation.md) | Implementierung: Projektstruktur, technische Entscheidungen, Abweichungen von der Architektur |
+| [docs/ai-usage.md](docs/ai-usage.md) | Einsatz von AI in Phase 1 bis 3 und Reflexion |
 
 ## Team
 
