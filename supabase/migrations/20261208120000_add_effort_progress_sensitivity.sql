@@ -1,4 +1,4 @@
--- Aufwand, Fortschritt und Zeitempfindlichkeit (requirements.md, US12 und US13), siehe docs/data-model.md
+-- Aufwand, Fortschritt und Zeitempfindlichkeit (requirements.md, US13 und US14), siehe docs/data-model.md
 -- Bestehende Aufgaben bekommen die neutralen Standardwerte und werden genauso sortiert wie vorher.
 
 alter table public.tasks

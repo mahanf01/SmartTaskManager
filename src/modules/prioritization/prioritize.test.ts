@@ -18,6 +18,28 @@ const example = [
   task("Prüfung lernen", 9, "2026-11-26"), // in 3 Tagen
 ];
 
+describe("prioritize – Beispiel aus Kapitel 7.2", () => {
+  it("bringt viel Arbeit kurz vor der Frist nach oben und lässt Haushalt mit jedem Tag steigen", () => {
+    const today = "2026-12-07";
+    const in5 = "2026-12-12";
+    const tasks = [
+      { title: "Küche putzen", importance: 4, dueDate: null, createdAt: "2026-12-03T09:00:00Z", effort: "small" as const, timeSensitivity: "high" as const },
+      { title: "Mail an Professorin", importance: 7, dueDate: in5, createdAt: "2026-12-01T09:00:00Z", effort: "small" as const },
+      { title: "Prüfung lernen", importance: 9, dueDate: in5, createdAt: "2026-12-01T09:00:00Z", effort: "multi_day" as const, timeSensitivity: "low" as const },
+      { title: "Projektbericht schreiben", importance: 8, dueDate: in5, createdAt: "2026-12-01T09:00:00Z", effort: "multi_day" as const },
+    ];
+    expect(prioritize(tasks, today).map((t) => [t.title, t.urgency, t.score])).toEqual([
+      ["Projektbericht schreiben", 8, 8],
+      ["Prüfung lernen", 6, 7.8],
+      ["Mail an Professorin", 5, 6.2],
+      ["Küche putzen", 5, 4.4],
+    ]);
+    // Halbe Prüfung gelernt: Puffer 3,5 Tage, Dringlichkeit 3
+    const halfDone = prioritize([{ ...tasks[2], progress: 50 }], today)[0];
+    expect([halfDone.urgency, halfDone.score]).toEqual([3, 6.6]);
+  });
+});
+
 describe("urgencyOf – Regel aus Phase 1 (ohne Aufwand, Zeitempfindlichkeit normal)", () => {
   it("ist 1 ohne Frist", () => {
     expect(urgencyOf(task("x", 5, null), TODAY)).toBe(1);

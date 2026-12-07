@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /**
- * Fortschritt 0–100 % in Zehnerschritten (US12). Gespeichert wird erst beim Loslassen
+ * Fortschritt 0–100 % in Zehnerschritten (US13). Gespeichert wird erst beim Loslassen
  * bzw. nach der Tastatureingabe, nicht bei jedem Zwischenschritt.
  */
 export function ProgressSlider({

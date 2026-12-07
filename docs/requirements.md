@@ -54,6 +54,12 @@ Der MVP-Scope ist in [mvp.md](mvp.md) beschrieben.
 | US10 | Als Nutzer möchte ich eine Aufgabe anpinnen, damit sie ganz oben steht, wenn ich mit der automatischen Sortierung nicht einverstanden bin. | F8 | Should |
 | US11 | Als Nutzer möchte ich mein Konto mit allen Aufgaben löschen, damit meine Daten nicht weiter gespeichert werden. | F9 | Must |
 | US12 | Als Nutzer möchte ich mein Passwort zurücksetzen, wenn ich es vergessen habe, damit ich wieder an meine Aufgaben komme. | F10 | Should |
+| US13 | Als Nutzer möchte ich den Aufwand einer Aufgabe angeben und meinen Fortschritt festhalten, damit große Aufgaben rechtzeitig nach oben rücken. | F11 | Could |
+| US14 | Als Nutzer möchte ich angeben, wie zeitkritisch eine Aufgabe ist, damit z. B. Haushalt nicht liegen bleibt und Langzeitprojekte nicht zu früh drängen. | F12 | Could |
+| US15 | Als Nutzer möchte ich beim Anlegen Vorschläge für Frist, Wichtigkeit, Aufwand und Zeitempfindlichkeit bekommen, damit das Eintragen schneller geht. | F13 | Could |
+| US16 | Als Nutzer möchte ich sehen, warum eine Aufgabe an ihrer Stelle steht, damit ich der automatischen Sortierung vertrauen kann. | F14 | Could |
+
+US13–US16 sind eine Erweiterung nach dem MVP (Stand 07.12.2026), umgesetzt im Anschluss an Phase 3.
 
 ### Akzeptanzkriterien
 
@@ -114,6 +120,25 @@ Der MVP-Scope ist in [mvp.md](mvp.md) beschrieben.
 - Über den Link kann ein neues Passwort (mindestens 8 Zeichen) gesetzt werden; der Link ist nur einmal und nur zeitlich begrenzt gültig.
 - Danach ist ein Login nur noch mit dem neuen Passwort möglich.
 
+**US13 – Aufwand und Fortschritt**
+- Aufwand in vier Stufen: unter 1 Stunde, halber Tag, 1 Tag, mehrere Tage; ohne Angabe gilt er als unbekannt.
+- Fortschritt per Schieberegler von 0 bis 100 % in Zehnerschritten; gespeichert wird beim Loslassen.
+- Je weniger Puffer zwischen Restaufwand und Frist bleibt, desto dringlicher ist die Aufgabe (Kapitel 7.2).
+
+**US14 – Zeitempfindlichkeit**
+- Drei Stufen: niedrig (kann warten), normal, hoch (jeder Tag zählt). Standard: normal.
+- Hoch: Die Dringlichkeit steigt schon früh; ohne Frist steigt sie mit jedem Tag, den die Aufgabe offen ist.
+- Niedrig: Die Dringlichkeit bleibt lange gering und steigt erst kurz vor der Frist steil an.
+
+**US15 – Vorschläge beim Anlegen**
+- Ein Klick auf „Vorschlag“ erkennt eine Frist im Titel (z. B. „bis Freitag“, „31.12.“, „in 3 Tagen“), setzt sie ins Datumsfeld und entfernt sie aus dem Titel. Das erledigen feste Regeln, keine AI.
+- Wichtigkeit, Aufwand und Zeitempfindlichkeit schlägt ein kleines AI-Modell aus dem Text vor. Die Wichtigkeit bewertet nur die Sache selbst, nicht den Termin.
+- Das Modell läuft im Browser; die Aufgabentitel verlassen das Gerät nicht (NF5, ADR-005).
+- Alle Vorschläge lassen sich vor dem Speichern ändern. Ohne Modell (z. B. kein Netz beim ersten Laden) funktioniert die App wie vorher.
+
+**US16 – Begründung der Reihenfolge**
+- Jede offene Aufgabe zeigt eine kurze Begründung, z. B. „Frist in 5 Tagen, noch 3 Tage Arbeit: 2 Tage Puffer · Wichtigkeit 8“.
+
 ## 4. Funktionale Anforderungen
 
 | ID | Anforderung | User Stories |
@@ -128,6 +153,10 @@ Der MVP-Scope ist in [mvp.md](mvp.md) beschrieben.
 | F8 | Aufgaben anpinnen (manuelle Priorität) | US10 |
 | F9 | Konto mit allen Aufgaben löschen | US11 |
 | F10 | Passwort per E-Mail-Link zurücksetzen | US12 |
+| F11 | Aufwand und Fortschritt pro Aufgabe | US13 |
+| F12 | Zeitempfindlichkeit pro Aufgabe | US14 |
+| F13 | Vorschläge beim Anlegen: Frist aus dem Titel (Regeln), Wichtigkeit, Aufwand und Zeitempfindlichkeit (lokales AI-Modell) | US15 |
+| F14 | Begründung der Reihenfolge | US16 |
 
 ## 5. Nichtfunktionale Anforderungen
 
@@ -146,7 +175,7 @@ Der MVP-Scope ist in [mvp.md](mvp.md) beschrieben.
 |---|---|
 | **Must** | F1, F2, F3, F4, F5, F9, NF1, NF3, NF4, NF5 |
 | **Should** | F6, F8, F10, NF2, NF6 |
-| **Could** | F7 |
+| **Could** | F7, F11, F12, F13, F14 |
 | **Won't (vorerst)** | Native Handy-App, Erinnerungen per E-Mail oder Push, E-Mail-Bestätigung bei der Registrierung, Teamfunktionen, Kalender-Anbindung |
 
 Das MVP umfasst genau die Must-Anforderungen, siehe [mvp.md](mvp.md).
@@ -154,6 +183,8 @@ Das MVP umfasst genau die Must-Anforderungen, siehe [mvp.md](mvp.md).
 ## 7. Priorisierungsregel
 
 > Je näher die Frist und je höher die Wichtigkeit, desto weiter oben steht die Aufgabe. Wichtigkeit ist schwerer gewichtet als Frist.
+
+### 7.1 Grundregel (MVP)
 
 Die Regel wurde vom Team festgelegt (Stand 23.11.2026):
 
@@ -192,6 +223,42 @@ Sortierreihenfolge der offenen Liste:
 
 Das Beispiel zeigt: Eine sehr wichtige Aufgabe ohne Frist (Steuererklärung) steht über einer unwichtigen Aufgabe, die heute fällig ist (Wäsche waschen).
 
+### 7.2 Erweiterung: Aufwand, Fortschritt, Zeitempfindlichkeit
+
+Ergänzt nach dem MVP (Stand 07.12.2026, US13 und US14). Die Grundregel betrachtet nur die Tage bis zur Frist. Zwei Dinge fehlen ihr: Manche Aufgaben brauchen mehrere Tage Arbeit, und wie schlimm ein Tag Aufschub ist, hängt von der Aufgabe ab (Küche putzen gegenüber Prüfung lernen in drei Wochen).
+
+```
+Restaufwand R (Tage) = Aufwand × (1 − Fortschritt)
+  Aufwand: unbekannt oder unter 1 Std. = 0, halber Tag = 0,5, 1 Tag = 1, mehrere Tage = 3
+Puffer P = T − R
+
+Tagesgewicht g (wie viel ein Tag Puffer die Dringlichkeit senkt):
+  Zeitempfindlichkeit niedrig = 2, normal = 1, hoch = 0,5
+
+Dringlichkeit D (1–10):
+  Frist heute oder überfällig            → 10
+  mit Frist                              → 10 − P × g, gerundet, begrenzt auf 1 bis 10
+  keine Frist, Zeitempfindlichkeit hoch  → 1 + Tage seit dem Anlegen, höchstens 10
+  keine Frist, sonst                     → 1
+
+Score = 0,6 × Wichtigkeit + 0,4 × Dringlichkeit   (unverändert)
+```
+
+Ohne Aufwand und mit Zeitempfindlichkeit „normal“ ist P = T und g = 1; die Erweiterung rechnet dann genau wie die Grundregel. Bestehende Aufgaben werden daher gleich sortiert wie vorher.
+
+Wichtigkeit und Dringlichkeit bleiben getrennt: Die Zeit fließt nur über D ein. Deshalb bewertet auch das AI-Modell bei der Wichtigkeit nur die Sache, nie den Termin (US15), sonst würde die Zeit doppelt zählen.
+
+**Beispiel** (heute 07.12.2026, Frist jeweils in 5 Tagen, Küche putzen seit 4 Tagen offen):
+
+| Rang | Aufgabe | W | Aufwand | Zeitempf. | P | D | Score | Grundregel |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Projektbericht schreiben | 8 | mehrere Tage | normal | 2 | 8 | 8,0 | 6,8 |
+| 2 | Prüfung lernen | 9 | mehrere Tage | niedrig | 2 | 6 | 7,8 | 7,4 |
+| 3 | Mail an Professorin | 7 | unter 1 Std. | normal | 5 | 5 | 6,2 | 6,2 |
+| 4 | Küche putzen | 4 | unter 1 Std. | hoch | – | 5 | 4,4 | 2,8 |
+
+Nach der Grundregel stünde „Prüfung lernen“ vor dem Bericht. Mit der Erweiterung rückt der Bericht nach oben: Er hat ebenfalls nur zwei Tage Puffer, und jeder Tag zählt normal. „Küche putzen“ steigt ohne Frist mit jedem Tag. Ist die Prüfung zur Hälfte gelernt (Fortschritt 50 %), bleiben 3,5 Tage Puffer, D sinkt auf 3 und der Score auf 6,6.
+
 ## 8. Widersprüche und Unklarheiten
 
 | # | Problem | Entscheidung |
@@ -214,3 +281,5 @@ Das Beispiel zeigt: Eine sehr wichtige Aufgabe ohne Frist (Steuererklärung) ste
 | 16 | **Lücke:** Was passiert, wenn ein Nutzer sein Passwort vergisst? | Neue Story US12 (Should). Der Auth-Dienst (Supabase, siehe [architecture.md](architecture.md)) bringt die Funktion mit; für den E-Mail-Versand an beliebige Adressen ist aber ein eigener SMTP-Dienst nötig (siehe [hosting.md](hosting.md)). |
 | 17 | **Widerspruch:** NF5 sagte, es würden „nur E-Mail und Passwort-Hash“ gespeichert. Der Auth-Dienst (Supabase) speichert aber zusätzlich Sitzungs- und Protokolldaten (u. a. IP-Adresse, Browser-Kennung). Die Protokolleinträge werden beim Konto-Löschen nicht automatisch mitgelöscht. | NF5 korrigiert. Konto und Aufgaben werden vollständig gelöscht (F9). **Offen bis vor einem Echtbetrieb:** Aufbewahrungsdauer und Löschung der Auth-Protokolle bei Supabase klären und in der Datenschutzerklärung nennen. Im Semester werden nur Testkonten verwendet. |
 | 18 | **Lücke:** Konto löschen war nur mit einer Bestätigung abgesichert – an einem unbeaufsichtigten, angemeldeten Rechner könnte jemand fremdes das Konto löschen. | Zum Löschen muss das Passwort erneut eingegeben werden (US11). |
+| 19 | **Lücke:** Die Grundregel kennt weder den Aufwand einer Aufgabe noch, wie schlimm ein Tag Aufschub ist. „Prüfung lernen“ und „Mail beantworten“ mit derselben Frist sind gleich dringlich. | Erweiterung um Aufwand, Fortschritt und Zeitempfindlichkeit (US13, US14, Kapitel 7.2). |
+| 20 | **Widerspruch:** Sollte das AI-Modell bei der Wichtigkeit auch die verbleibende Zeit beachten, zählt die Zeit doppelt (über D und über die Wichtigkeit). Das Modell jeden Tag neu bewerten zu lassen, wäre im Browser zu langsam und nicht reproduzierbar. | Das Modell bewertet einmal beim Anlegen die Sache (Wichtigkeit, Aufwand) und *wie* die Aufgabe auf Zeit reagiert (Zeitempfindlichkeit). Mit den aktuellen Tagen rechnet täglich der Code (Kapitel 7.2). |
