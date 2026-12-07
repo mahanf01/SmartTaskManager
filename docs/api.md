@@ -43,11 +43,17 @@ Zu F10 siehe [Ablauf Passwort zurücksetzen](#ablauf-passwort-zurücksetzen-shou
   "title": "Prüfung lernen",
   "dueDate": "2026-11-26",
   "importance": 9,
+  "effort": "multi_day",
+  "progress": 50,
+  "timeSensitivity": "low",
   "completedAt": null,
   "createdAt": "2026-11-20T09:12:00Z",
-  "urgency": 7,
-  "score": 8.2,
-  "overdue": false
+  "urgency": 3,
+  "score": 6.6,
+  "overdue": false,
+  "daysLeft": 5,
+  "remainingDays": 1.5,
+  "bufferDays": 3.5
 }
 ```
 
@@ -57,11 +63,17 @@ Zu F10 siehe [Ablauf Passwort zurücksetzen](#ablauf-passwort-zurücksetzen-shou
 | `title` | string | 1–200 Zeichen, ohne führende/nachfolgende Leerzeichen |
 | `dueDate` | string \| null | `YYYY-MM-DD` oder `null` (keine Frist) |
 | `importance` | integer | 1–10 |
+| `effort` | string \| null | `small`, `half_day`, `day`, `multi_day` oder `null` (unbekannt) |
+| `progress` | integer | 0–100 in Zehnerschritten |
+| `timeSensitivity` | string | `low`, `normal`, `high` |
 | `completedAt` | string \| null | `null` = offen |
 | `createdAt` | string | |
-| `urgency` | integer | Dringlichkeit D (1–10), **berechnet** |
+| `urgency` | integer | Dringlichkeit D (1–10) nach requirements.md Kapitel 7.2, **berechnet** |
 | `score` | number | (6 × Wichtigkeit + 4 × D) / 10, eine Nachkommastelle, **berechnet**. Sortiert wird intern mit der ganzen Zahl 6 × Wichtigkeit + 4 × D, damit Rundungsfehler von Kommazahlen den Gleichstand-Vergleich nicht verfälschen (requirements.md Kapitel 7). |
 | `overdue` | boolean | Frist liegt vor `today`, **berechnet** |
+| `daysLeft` | integer \| null | Tage bis zur Frist, negativ = überfällig, `null` ohne Frist, **berechnet** |
+| `remainingDays` | number | Restaufwand in Tagen, **berechnet** |
+| `bufferDays` | number \| null | `daysLeft − remainingDays`, `null` ohne Frist, **berechnet** |
 
 Die berechneten Felder gibt es nur in der offenen Liste (`GET /api/tasks?status=open`), weil nur dort `today` bekannt ist. In allen anderen Antworten (erledigte Liste, `POST`, `PATCH`) fehlen sie – sie werden weggelassen, nicht als `null` gesendet.
 
@@ -133,7 +145,7 @@ Antwort `200`:
 { "tasks": [ { …Task… }, { …Task… } ] }
 ```
 
-- `status=open`: nur Aufgaben mit `completedAt = null`, sortiert nach der Priorisierungsregel (requirements.md Kapitel 7), mit `urgency`, `score`, `overdue`.
+- `status=open`: nur Aufgaben mit `completedAt = null`, sortiert nach der Priorisierungsregel (requirements.md Kapitel 7), mit `urgency`, `score`, `overdue`, `daysLeft`, `remainingDays`, `bufferDays`.
 - `status=done`: nur erledigte Aufgaben, neueste zuerst (`completedAt` absteigend), ohne berechnete Felder.
 
 Fehler: `400` (z. B. `today` fehlt oder ist kein gültiges Datum), `401`.
@@ -143,12 +155,15 @@ Fehler: `400` (z. B. `today` fehlt oder ist kein gültiges Datum), `401`.
 Request:
 
 ```json
-{ "title": "Prüfung lernen", "dueDate": "2026-11-26", "importance": 9 }
+{ "title": "Prüfung lernen", "dueDate": "2026-11-26", "importance": 9, "effort": "multi_day", "timeSensitivity": "low" }
 ```
 
 - `title`: Pflicht; wird getrimmt gespeichert; danach 1–200 Zeichen
 - `dueDate`: optional, `YYYY-MM-DD` oder `null`
 - `importance`: optional, ganze Zahl 1–10, Standard 5
+- `effort`: optional, Stufe oder `null`, Standard `null`
+- `progress`: optional, 0–100 in Zehnerschritten, Standard 0
+- `timeSensitivity`: optional, `low` / `normal` / `high`, Standard `normal`
 
 Antwort `201`: die angelegte Aufgabe ohne berechnete Felder. Der Client lädt danach die sortierte Liste neu (US5: „sofort neu sortiert“).
 Fehler: `400`, `401`, `415`.
@@ -166,10 +181,13 @@ Nur übergebene Felder werden geändert:
 | `title` | string (wird getrimmt, 1–200 Zeichen) | neuer Titel; `null` → `400` |
 | `dueDate` | `YYYY-MM-DD` oder `null` | `null` entfernt die Frist (US3) |
 | `importance` | ganze Zahl 1–10 | `null` → `400` |
+| `effort` | Stufe oder `null` | `null` = Aufwand unbekannt |
+| `progress` | 0–100 in Zehnerschritten | Schieberegler (US13); `null` → `400` |
+| `timeSensitivity` | `low` / `normal` / `high` | `null` → `400` |
 | `completed` | `true` / `false` | `true` setzt `completedAt` auf jetzt, `false` setzt es auf `null` (Abhaken rückgängig, US6); `null` → `400` |
 | `pinned` (ab F8) | `true` / `false` | anpinnen / lösen |
 
-- Ein fehlendes Feld bleibt unverändert; nur `dueDate` darf `null` sein.
+- Ein fehlendes Feld bleibt unverändert; nur `dueDate` und `effort` dürfen `null` sein.
 - Ein leerer Body `{}` oder unbekannte Felder führen zu `400`.
 
 Antwort `200`: die geänderte Aufgabe ohne berechnete Felder.
