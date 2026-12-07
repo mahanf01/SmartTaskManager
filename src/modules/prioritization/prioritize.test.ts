@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysBetween, isValidDate } from "./dates";
+import { addDays, daysBetween, isValidDate } from "./dates";
 import { prioritize, priorityOf, urgencyOf, type PrioritizableTask } from "./prioritize";
 
 const TODAY = "2026-11-23";
@@ -122,6 +122,17 @@ describe("urgencyOf – Aufwand und Fortschritt (Kapitel 7.2)", () => {
     expect(u({ effort: "multi_day", progress: 50 })).toBe(7); // Rest 1,5, Puffer 3,5 → 6,5 → 7
     expect(u({ effort: "multi_day", progress: 100 })).toBe(5);
     expect(u({ effort: "half_day", progress: 30 })).toBe(5); // Rest 0,35, Puffer 4,65 → 5,35
+  });
+
+  it("Bachelorarbeit (mehrere Wochen, niedrig): ruhig, bis die Zeit für die Restarbeit knapp wird", () => {
+    const thesis = (daysLeft: number, progress = 0) =>
+      urgencyOf(
+        { ...task("Bachelorarbeit", 10, addDays(TODAY, daysLeft)), effort: "multi_week", timeSensitivity: "low", progress },
+        TODAY,
+      );
+    expect([30, 21, 18, 16, 15, 14].map((d) => thesis(d))).toEqual([1, 1, 2, 6, 8, 10]);
+    // zur Hälfte geschrieben: Rest 7 Tage, kritisch genau eine Woche vorher
+    expect([14, 11, 9, 7].map((d) => thesis(d, 50))).toEqual([1, 2, 6, 10]);
   });
 
   it("ist 10, wenn der Restaufwand nicht mehr in die Zeit bis zur Frist passt", () => {

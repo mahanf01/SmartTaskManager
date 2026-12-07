@@ -4,18 +4,18 @@
 
 import { daysBetween } from "./dates";
 
-export const EFFORT_LEVELS = ["small", "half_day", "day", "multi_day"] as const;
+export const EFFORT_LEVELS = ["small", "half_day", "day", "multi_day", "multi_week"] as const;
 export type Effort = (typeof EFFORT_LEVELS)[number];
 
 export const TIME_SENSITIVITIES = ["low", "normal", "high"] as const;
 export type TimeSensitivity = (typeof TIME_SENSITIVITIES)[number];
 
 /** Aufwand in Zehntel-Tagen. „unter 1 Stunde“ zählt nicht als Aufwand. */
-const EFFORT_TENTHS: Record<Effort, number> = { small: 0, half_day: 5, day: 10, multi_day: 30 };
+const EFFORT_TENTHS: Record<Effort, number> = { small: 0, half_day: 5, day: 10, multi_day: 30, multi_week: 140 };
 
 /**
  * Wie stark ein Tag Puffer die Dringlichkeit senkt, als Bruch.
- * low: bleibt lange ruhig, steigt kurz vor der Frist steil an.
+ * low: bleibt lange ruhig und wird dann steil kritisch, sobald der Puffer knapp wird.
  * normal: ein Tag Puffer = ein Punkt (Regel aus Phase 1).
  * high: jeder Tag zählt, die Dringlichkeit steigt schon früh.
  */

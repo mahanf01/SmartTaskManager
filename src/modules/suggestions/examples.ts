@@ -15,14 +15,14 @@ export interface LabeledExample {
 export const EXAMPLES: readonly LabeledExample[] = [
   // Studium
   { text: "Für die Prüfung lernen", importance: 9, effort: "multi_day", timeSensitivity: "low" },
-  { text: "Bachelorarbeit schreiben", importance: 10, effort: "multi_day", timeSensitivity: "low" },
+  { text: "Bachelorarbeit schreiben", importance: 10, effort: "multi_week", timeSensitivity: "low" },
   { text: "Übungsblatt abgeben", importance: 7, effort: "half_day", timeSensitivity: "normal" },
   { text: "Präsentation für das Seminar vorbereiten", importance: 8, effort: "day", timeSensitivity: "low" },
   { text: "Vorlesung nachholen", importance: 6, effort: "half_day", timeSensitivity: "normal" },
   { text: "Für die Lehrveranstaltung anmelden", importance: 8, effort: "small", timeSensitivity: "normal" },
   { text: "Studienbeitrag einzahlen", importance: 9, effort: "small", timeSensitivity: "normal" },
   { text: "Gruppenprojekt Code reviewen", importance: 7, effort: "half_day", timeSensitivity: "normal" },
-  { text: "Hausarbeit schreiben", importance: 8, effort: "multi_day", timeSensitivity: "low" },
+  { text: "Hausarbeit schreiben", importance: 8, effort: "multi_week", timeSensitivity: "low" },
 
   // Arbeit
   { text: "E-Mail an den Chef beantworten", importance: 7, effort: "small", timeSensitivity: "normal" },
@@ -63,7 +63,7 @@ export const EXAMPLES: readonly LabeledExample[] = [
   { text: "Keller aufräumen", importance: 3, effort: "day", timeSensitivity: "low" },
   { text: "Kleiderschrank ausmisten", importance: 2, effort: "half_day", timeSensitivity: "low" },
   { text: "Lampe im Flur reparieren", importance: 4, effort: "small", timeSensitivity: "low" },
-  { text: "Umzug planen", importance: 8, effort: "multi_day", timeSensitivity: "low" },
+  { text: "Umzug planen", importance: 8, effort: "multi_week", timeSensitivity: "low" },
   { text: "Fenster putzen", importance: 2, effort: "half_day", timeSensitivity: "low" },
 
   // Soziales
@@ -77,6 +77,6 @@ export const EXAMPLES: readonly LabeledExample[] = [
   { text: "Serie weiterschauen", importance: 1, effort: "half_day", timeSensitivity: "low" },
   { text: "Fotos sortieren", importance: 2, effort: "day", timeSensitivity: "low" },
   { text: "Urlaub planen", importance: 5, effort: "half_day", timeSensitivity: "low" },
-  { text: "Spanisch lernen", importance: 4, effort: "multi_day", timeSensitivity: "low" },
+  { text: "Spanisch lernen", importance: 4, effort: "multi_week", timeSensitivity: "low" },
   { text: "Konzertkarten kaufen", importance: 5, effort: "small", timeSensitivity: "high" },
 ];

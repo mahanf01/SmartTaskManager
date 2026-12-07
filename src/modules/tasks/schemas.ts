@@ -17,7 +17,7 @@ const importance = z
   .min(1, "Die Wichtigkeit muss zwischen 1 und 10 liegen.")
   .max(10, "Die Wichtigkeit muss zwischen 1 und 10 liegen.");
 
-const effort = z.enum(EFFORT_LEVELS, "Aufwand muss small, half_day, day oder multi_day sein.");
+const effort = z.enum(EFFORT_LEVELS, "Aufwand muss small, half_day, day, multi_day oder multi_week sein.");
 
 const progress = z
   .int("Der Fortschritt muss eine ganze Zahl sein.")
