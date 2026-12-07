@@ -43,6 +43,12 @@ Das MVP enthält nur die Must-Anforderungen:
 
 Erinnerungen, Anpinnen und Kategorien folgen nach dem MVP. Details siehe [docs/mvp.md](docs/mvp.md).
 
+**Erweiterung nach dem MVP – smarte Priorisierung:**
+
+- Aufwand, Fortschritt (Schieberegler) und Zeitempfindlichkeit fließen in die Dringlichkeit ein (requirements.md Kapitel 7.2)
+- „✨ Vorschlag“: erkennt die Frist im Titel („bis Freitag“) und schlägt Wichtigkeit, Aufwand und Zeitempfindlichkeit vor, mit einem kleinen AI-Modell, das kostenlos im Browser läuft (ADR-005)
+- Jede Aufgabe zeigt, warum sie an ihrer Stelle steht
+
 ## Live-Version
 
 <https://smarttaskmanager-amber.vercel.app> (Vercel, Region Frankfurt). Für die Registrierung reicht eine beliebige Adresse im E-Mail-Format, es werden keine E-Mails verschickt.
@@ -69,7 +75,9 @@ npm ci
 1. Auf supabase.com ein neues Projekt anlegen, **Region: Frankfurt (eu-central-1)**. Die Region lässt sich später nicht ändern (NF5).
 2. **E-Mail-Bestätigung ausschalten:** Authentication → Sign In / Providers → Email → „Confirm email“ deaktivieren (requirements.md #15). Ohne diesen Schritt schlägt die Registrierung fehl.
 3. **Mindestlänge des Passworts:** im selben Bereich auf 8 Zeichen setzen (US1).
-4. **Tabelle anlegen:** SQL Editor öffnen, den Inhalt von [`supabase/migrations/20261207120000_create_tasks.sql`](supabase/migrations/20261207120000_create_tasks.sql) einfügen und ausführen.
+4. **Tabelle anlegen:** SQL Editor öffnen und die Migrationen der Reihe nach ausführen (Inhalt einfügen, „Run“):
+   1. [`supabase/migrations/20261207120000_create_tasks.sql`](supabase/migrations/20261207120000_create_tasks.sql)
+   2. [`supabase/migrations/20261208120000_add_effort_progress_sensitivity.sql`](supabase/migrations/20261208120000_add_effort_progress_sensitivity.sql)
 
 ### 3. Zugangsdaten eintragen
 
@@ -102,6 +110,7 @@ Die App läuft unter <http://localhost:3000>. Fehlen Umgebungsvariablen, nennt d
 | `npm test` | Unit-Tests (Vitest): Priorisierungsregel und Eingabeprüfung |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript-Prüfung |
+| `npm run evaluate:ai` | Qualität der AI-Vorschläge an Testaufgaben messen (lädt das Modell, ca. 118 MB) |
 | `npm run build` und `npm start` | Produktions-Build lokal starten |
 
 ### Deployment auf Vercel
