@@ -46,7 +46,7 @@ Erinnerungen, Anpinnen und Kategorien folgen nach dem MVP. Details siehe [docs/m
 **Erweiterung nach dem MVP – smarte Priorisierung:**
 
 - Aufwand, Fortschritt (Schieberegler) und Zeitempfindlichkeit fließen in die Dringlichkeit ein (requirements.md Kapitel 7.2)
-- „✨ Vorschlag“: erkennt die Frist im Titel („bis Freitag“) und schlägt Wichtigkeit, Aufwand und Zeitempfindlichkeit vor, mit einem kleinen AI-Modell, das kostenlos im Browser läuft (ADR-005)
+- Erkennt die Frist schon beim Tippen („bis Freitag“) und schlägt Wichtigkeit, Aufwand und Zeitempfindlichkeit vor, mit einem kleinen AI-Modell, das kostenlos im Browser läuft. Ob es geladen wird, entscheidest du per Schalter (ADR-005, ADR-006)
 - Jede Aufgabe zeigt, warum sie an ihrer Stelle steht
 - Die Vorschläge lernen aus deinen erledigten Aufgaben; auf der Konto-Seite siehst du, wie gut sie dich treffen
 
