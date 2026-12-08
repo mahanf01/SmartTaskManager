@@ -1,22 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { formatDate } from "@/lib/local-date";
+import { explain } from "@/lib/explain";
+import { EFFORT_LABELS } from "@/lib/labels";
+import { formatDate, localToday } from "@/lib/local-date";
 import type { TaskDto } from "@/lib/task-types";
+import { ProgressSlider } from "./ProgressSlider";
 import { TaskForm, type TaskFormValues } from "./TaskForm";
 
-/** Eine offene Aufgabe: abhaken, bearbeiten, löschen. */
+/** Eine offene Aufgabe: abhaken, Fortschritt setzen, bearbeiten, löschen. */
 export function TaskItem({
   task,
   rank,
   onComplete,
   onUpdate,
+  onProgress,
   onDelete,
 }: {
   task: TaskDto;
   rank: number;
   onComplete: () => void;
   onUpdate: (values: TaskFormValues) => Promise<boolean>;
+  onProgress: (progress: number) => void;
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -25,7 +30,13 @@ export function TaskItem({
     return (
       <li className="rounded-lg border border-indigo-200 bg-white p-4">
         <TaskForm
-          initial={{ title: task.title, dueDate: task.dueDate, importance: task.importance }}
+          initial={{
+            title: task.title,
+            dueDate: task.dueDate,
+            importance: task.importance,
+            effort: task.effort,
+            timeSensitivity: task.timeSensitivity,
+          }}
           submitLabel="Speichern"
           onSubmit={async (values) => {
             const saved = await onUpdate(values);
@@ -59,10 +70,20 @@ export function TaskItem({
             {task.overdue && " · überfällig"}
           </span>
           <span>Wichtigkeit {task.importance}</span>
+          {task.effort && <span>Aufwand {EFFORT_LABELS[task.effort]}</span>}
         </p>
+        <p className="mt-1 text-sm text-indigo-800">
+          <span className="sr-only">Begründung: </span>
+          {explain(task, localToday())}
+        </p>
+        {task.effort && task.effort !== "small" && (
+          <div className="mt-2">
+            <ProgressSlider key={task.progress} title={task.title} value={task.progress} onCommit={onProgress} />
+          </div>
+        )}
       </div>
       <span
-        title="Score = 0,6 × Wichtigkeit + 0,4 × Dringlichkeit"
+        title={`Score = 0,6 × Wichtigkeit ${task.importance} + 0,4 × Dringlichkeit ${task.urgency}`}
         className="rounded-md bg-slate-100 px-2 py-1 text-sm tabular-nums text-slate-700"
       >
         Score {task.score?.toFixed(1).replace(".", ",")}

@@ -43,9 +43,11 @@ src/
     auth/                    Supabase-Clients, Session, Login/Registrierung
     tasks/                   Eingabeprüfung (Zod) und Datenzugriff
     prioritization/          Priorisierungsregel als reine Funktion, mit Tests
+    suggestions/             Frist aus dem Titel, AI-Vorschläge im Browser (Erweiterung, Kapitel 9)
     account/                 Konto löschen (einzige Stelle mit Secret Key)
   proxy.ts                   Token-Erneuerung und Weiterleitung für Seiten
-supabase/migrations/         SQL-Migration (Tabelle tasks mit RLS)
+supabase/migrations/         SQL-Migrationen (Tabelle tasks mit RLS, Erweiterung)
+scripts/                     Auswertung der AI-Vorschläge
 ```
 
 Die Module entsprechen der [Modulstruktur in architecture.md](architecture.md#modulstruktur). Nur `auth`, `tasks` und `account` sprechen mit Supabase. Die Route Handlers sind dünn: Sie prüfen die Session, validieren die Eingabe und rufen das Modul auf.
@@ -88,6 +90,7 @@ Bewusst wenige Pakete. Alle Versionen sind in `package.json` exakt festgelegt un
 | `next`, `react`, `react-dom` | Framework (ADR-001) |
 | `@supabase/supabase-js`, `@supabase/ssr` | Datenbank und Login, Session in Cookies (ADR-002) |
 | `zod` | Eingabeprüfung |
+| `@huggingface/transformers` | AI-Modell im Browser für Vorschläge (Erweiterung, ADR-005) |
 | `tailwindcss` (dev) | Gestaltung |
 | `vitest` (dev) | Unit-Tests |
 | `eslint`, `eslint-config-next`, `typescript` (dev) | Codequalität |
@@ -121,3 +124,59 @@ Systematische Tests folgen in Phase 4.
 - **Auth-Protokolle (R11):** Beim Löschen eines Kontos bleiben Protokolleinträge bei Supabase bestehen (requirements.md #17).
 - **Kein Passwort zurücksetzen:** F10 ist nicht Teil des MVP. Ein vergessenes Passwort lässt sich nur durch Löschen des Kontos im Supabase-Dashboard lösen.
 - **Bestätigungsdialoge** nutzen `window.confirm()`. Einfach und barrierearm, aber nicht gestaltbar.
+
+## 9. Erweiterung nach dem MVP: smarte Priorisierung
+
+Umgesetzt im Anschluss an Phase 3 auf dem Branch `smart-priority` (US13–US16, requirements.md Kapitel 7.2, ADR-005).
+
+### Was neu ist
+
+| Teil | Umsetzung |
+|---|---|
+| Aufwand, Fortschritt, Zeitempfindlichkeit | drei neue Spalten (zweite Migration), Felder in API und Formular |
+| Dringlichkeit mit Puffer | `urgencyOf()` in `prioritization`: Puffer = Tage bis zur Frist − Restaufwand, Kurve je Zeitempfindlichkeit. Rechnet mit ganzen Zahlen (Hundertstel-Tage), damit .5 sicher aufgerundet wird. |
+| Fortschritt | Schieberegler 0–100 % in Zehnerschritten; gespeichert beim Loslassen. Nur sichtbar bei Aufwand ab „halber Tag“, weil er sonst nichts ändert. |
+| Frist aus dem Titel | `parseDueDate()`: Regeln für heute/morgen/übermorgen, Wochentage, `31.12.`, `in 3 Tagen/Wochen/Monaten`, nächste Woche, Monats- und Jahresende. Entfernt die Angabe samt „bis“ aus dem Titel. |
+| AI-Vorschlag | `suggestions/model.ts`: Embedding-Modell im Browser, Vorschlag aus den 5 ähnlichsten Beispielaufgaben (`neighbors.ts`) |
+| Begründung | `explain()`: z. B. „Frist in 5 Tagen, noch 1,5 Tage Arbeit: 3,5 Tage Puffer · Wichtigkeit 8“ |
+
+### Ablauf „✨ Vorschlag“
+
+1. Der Code sucht im Titel nach einer Frist und setzt sie ins Datumsfeld („Steuer bis Freitag“ → Titel „Steuer“, Frist Freitag).
+2. Beim ersten Klick lädt der Browser Modell und Laufzeit (zusammen ca. 150 MB, mit Fortschrittsanzeige) und wandelt die rund 50 Beispielaufgaben einmal in Vektoren um.
+3. Der Titel wird in einen Vektor umgewandelt und mit den Beispielen verglichen. Die fünf ähnlichsten bestimmen Wichtigkeit (gewichteter Mittelwert), Aufwand und Zeitempfindlichkeit (gewichtete Mehrheit). Gewicht = Ähnlichkeit hoch 4.
+4. Ist kein Beispiel ähnlich genug (Ähnlichkeit unter 0,35), gibt es keinen Vorschlag. Alle Felder bleiben änderbar.
+
+### Entscheidungen
+
+- **Fristen per Regeln, nicht per AI:** Kleine Modelle verrechnen sich bei Daten („bis Freitag“ an einem Montag = 4 Tage). Regeln sind sofort da, offline und mit 9 Testgruppen abgesichert.
+- **Embedding-Modell statt generativem Modell:** gleiche Eingabe ergibt immer denselben Vorschlag, 118 MB statt ca. 500 MB, läuft ohne WebGPU auch in Firefox (WebAssembly). Begründung und Alternativen: ADR-005.
+- **Wichtigkeit ohne Termin:** Die Beispiele bewerten nur die Sache. Die Zeit fließt allein über die Dringlichkeit ein, sonst würde sie doppelt zählen (requirements.md #20).
+- **Nur Vorschlag, keine Entscheidung:** Das Modell füllt Felder vor, sortiert wird mit der festen Formel. Die Reihenfolge bleibt nachvollziehbar und testbar.
+- **Herkunft der Dateien:** Das Modell (ca. 118 MB) kommt vom Hugging-Face-CDN, die Laufzeit ONNX Runtime (WebAssembly, ca. 25 MB) lädt Transformers.js von jsDelivr. Beide Anfragen holen nur Dateien; Aufgabentitel werden nicht übertragen. Selbst ausliefern wäre möglich, hätte aber den Build um ca. 25 MB vergrößert, ohne Datenschutzgewinn.
+
+### Qualität der Vorschläge
+
+`npm run evaluate:ai` vergleicht die Vorschläge mit einer Soll-Bewertung (von der AI vorgeschlagen, vom Team zu prüfen) an 28 Aufgaben, die nicht in den Beispielen stehen:
+
+| Messgröße | Ergebnis |
+|---|---|
+| Wichtigkeit: mittlere Abweichung | 0,93 Punkte |
+| Wichtigkeit höchstens ±1 daneben | 79 % |
+| Aufwand richtig | 75 % |
+| Zeitempfindlichkeit richtig | 79 % |
+
+Die Einstellungen (5 Nachbarn, Gewicht hoch 4, Modell) wurden an genau diesen 28 Aufgaben ausgewählt; die Werte sind daher eher optimistisch. Typische Fehler und der Vergleich der Varianten stehen in [ai-usage.md](ai-usage.md#phase-3b--erweiterung-smarte-priorisierung).
+
+### Geprüft
+
+- 45 Unit-Tests (Priorisierung mit Aufwand, Fortschritt und Zeitempfindlichkeit, Fristerkennung, Nachbarsuche, Begründung, Eingabeprüfung), Lint, Typprüfung, Build.
+- Gegen die echte Datenbank, lokal und auf Vercel: neue Felder anlegen und ändern, Fortschritt 50 % senkt die Dringlichkeit wie in Kapitel 7.2, ungültige Werte (Fortschritt 55 %, unbekannte Stufe) ergeben `400`, Stufe „mehrere Wochen“ nach der dritten Migration.
+- Im Browser vom Team: „✨ Vorschlag“ (Laden des Modells, Frist aus dem Titel, Vorschläge), Fortschritt-Schieberegler, Begründung.
+
+### Einschränkungen
+
+- Erster Vorschlag braucht einmalig ca. 150 MB Download (Modell und Laufzeit); auf langsamen Geräten einige Sekunden Rechenzeit.
+- Aufgaben, die keinem Beispiel ähneln, bekommen schwache Vorschläge (z. B. „Masterarbeit Kapitel 3“ → Wichtigkeit 5 statt 9). Einfach mehr Beispiele zu ergänzen hat im Versuch nicht geholfen (ai-usage.md, Phase 3b, Abschnitt 5).
+- „Tage seit dem Anlegen“ (Zeitempfindlichkeit hoch ohne Frist) nutzt das UTC-Datum des Anlegens; kurz nach Mitternacht kann das einen Tag abweichen.
+

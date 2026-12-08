@@ -25,3 +25,19 @@ export function isValidDate(date: string): boolean {
 export function daysBetween(from: string, to: string): number {
   return Math.round((toUtcMidnight(to) - toUtcMidnight(from)) / MS_PER_DAY);
 }
+
+/** Datum plus `days` Kalendertage. */
+export function addDays(date: string, days: number): string {
+  return new Date(toUtcMidnight(date) + days * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/** Wochentag: 0 = Sonntag, 1 = Montag, …, 6 = Samstag. */
+export function weekdayOf(date: string): number {
+  return new Date(toUtcMidnight(date)).getUTCDay();
+}
+
+/** Baut YYYY-MM-DD aus Zahlen; null, wenn es den Tag nicht gibt (z. B. 30.02.). */
+export function makeDate(year: number, month: number, day: number): string | null {
+  const date = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return isValidDate(date) ? date : null;
+}

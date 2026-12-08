@@ -26,6 +26,9 @@ erDiagram
     text title "1–200 Zeichen, getrimmt, Pflicht"
     date due_date "optional, Datum ohne Uhrzeit"
     smallint importance "1–10, Standard 5"
+    text effort "optional: small, half_day, day, multi_day, multi_week"
+    smallint progress "0–100 in Zehnerschritten, Standard 0"
+    text time_sensitivity "low, normal, high, Standard normal"
     timestamptz completed_at "NULL = offen"
     timestamptz created_at "Standard now()"
   }
@@ -42,6 +45,9 @@ erDiagram
 | `title` | `text` | ja | – | getrimmt gespeichert, 1–200 Zeichen | F2, US2 |
 | `due_date` | `date` | nein | `NULL` | Datum ohne Uhrzeit; `NULL` = keine Frist | F3, US3 |
 | `importance` | `smallint` | ja | `5` | 1 bis 10 | F3, US4 |
+| `effort` | `text` | nein | `NULL` | `small`, `half_day`, `day`, `multi_day`, `multi_week`; `NULL` = unbekannt | F11, US13 |
+| `progress` | `smallint` | ja | `0` | 0 bis 100, nur Zehnerschritte | F11, US13 |
+| `time_sensitivity` | `text` | ja | `'normal'` | `low`, `normal`, `high` | F12, US14 |
 | `completed_at` | `timestamptz` | nein | `NULL` | `NULL` = offen, sonst Zeitpunkt des Abhakens | F5, US6 |
 | `created_at` | `timestamptz` | ja | `now()` | für Gleichstand in der Sortierung | F4 |
 
@@ -97,6 +103,27 @@ create policy "Nutzer löscht eigene Aufgaben"
 - `to authenticated` beschränkt die Regeln auf angemeldete Nutzer; Rechte werden explizit vergeben statt sich auf Voreinstellungen des Projekts zu verlassen.
 - `(select auth.uid())` statt `auth.uid()`: Supabase empfiehlt diese Schreibweise, weil die Funktion dann einmal pro Abfrage statt einmal pro Zeile ausgewertet wird.
 - Wie kommt `auth.uid()` an den Nutzer? Der Server ruft die Datenbank mit `supabase-js` und dem Zugriffstoken (JWT) des Nutzers aus dem Session-Cookie auf. PostgREST prüft das Token und stellt die Nutzer-ID für die Abfrage bereit; `auth.uid()` liest sie aus.
+
+## Zweite Migration: Aufwand, Fortschritt, Zeitempfindlichkeit
+
+Erweiterung nach dem MVP (US13, US14), Datei `supabase/migrations/20261208120000_add_effort_progress_sensitivity.sql`:
+
+```sql
+alter table public.tasks
+  add column effort           text check (effort in ('small', 'half_day', 'day', 'multi_day')),
+  add column progress         smallint not null default 0 check (progress between 0 and 100 and progress % 10 = 0),
+  add column time_sensitivity text not null default 'normal' check (time_sensitivity in ('low', 'normal', 'high'));
+```
+
+- Bestehende Aufgaben bekommen neutrale Standardwerte (kein Aufwand, 0 %, normal) und werden dadurch genau wie vorher sortiert (requirements.md Kapitel 7.2).
+- `text` mit `check` statt eigenem Postgres-Typ (`enum`): Neue Stufen lassen sich später ohne Typ-Migration ergänzen. Genau das war für „mehrere Wochen“ nötig (`20261208130000_add_effort_multi_week.sql`):
+
+```sql
+alter table public.tasks drop constraint tasks_effort_check;
+alter table public.tasks
+  add constraint tasks_effort_check check (effort in ('small', 'half_day', 'day', 'multi_day', 'multi_week'));
+```
+- Rechte und RLS gelten für die ganze Tabelle, also auch für die neuen Spalten. Restaufwand, Puffer und Dringlichkeit werden nicht gespeichert, sondern bei jedem Laden berechnet (hängen vom heutigen Datum ab).
 
 ## Geplante Erweiterungen
 

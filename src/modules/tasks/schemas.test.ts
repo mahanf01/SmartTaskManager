@@ -28,6 +28,22 @@ describe("updateTaskSchema", () => {
   });
 });
 
+describe("Aufwand, Fortschritt, Zeitempfindlichkeit", () => {
+  it("akzeptiert gültige Werte und effort null", () => {
+    expect(
+      createTaskSchema.safeParse({ title: "x", effort: "multi_day", progress: 30, timeSensitivity: "high" }).success,
+    ).toBe(true);
+    expect(updateTaskSchema.safeParse({ effort: null }).success).toBe(true);
+  });
+
+  it("lehnt unbekannte Stufen und Fortschritt außerhalb der Zehnerschritte ab", () => {
+    expect(createTaskSchema.safeParse({ title: "x", effort: "week" }).success).toBe(false);
+    expect(updateTaskSchema.safeParse({ progress: 35 }).success).toBe(false);
+    expect(updateTaskSchema.safeParse({ progress: 110 }).success).toBe(false);
+    expect(updateTaskSchema.safeParse({ timeSensitivity: null }).success).toBe(false);
+  });
+});
+
 describe("listTasksQuerySchema", () => {
   it("verlangt today bei der offenen Liste, auch wenn status fehlt", () => {
     expect(listTasksQuerySchema.safeParse({}).success).toBe(false);

@@ -15,6 +15,8 @@ export default function OpenTasksPage() {
   const create = (values: TaskFormValues) => change(() => api("/api/tasks", { method: "POST", body: values }));
   const update = (id: string, values: TaskFormValues) =>
     change(() => api(`/api/tasks/${id}`, { method: "PATCH", body: values }));
+  const setProgress = (id: string, progress: number) =>
+    change(() => api(`/api/tasks/${id}`, { method: "PATCH", body: { progress } }));
   const complete = (id: string) => change(() => api(`/api/tasks/${id}`, { method: "PATCH", body: { completed: true } }));
   const remove = (task: TaskDto) => {
     if (window.confirm(`„${task.title}“ wirklich löschen?`)) {
@@ -50,6 +52,7 @@ export default function OpenTasksPage() {
                 rank={index + 1}
                 onComplete={() => complete(task.id)}
                 onUpdate={(values) => update(task.id, values)}
+                onProgress={(progress) => void setProgress(task.id, progress)}
                 onDelete={() => remove(task)}
               />
             ))}

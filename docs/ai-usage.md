@@ -299,3 +299,83 @@ Ein Teammitglied hat unabhängig davon mit Claude Code eine eigene Architektur e
 
 Die Abweichungen von der Architektur aus Phase 2 sind in [implementation.md, Kapitel 5](implementation.md#5-abweichungen-von-der-architektur) dokumentiert (u. a. Proxy nur vor Seiten, `secure`-Cookie nur in Produktion).
 
+---
+
+# Phase 3b – Erweiterung „smarte Priorisierung“
+
+Nach dem MVP hat das Team gefragt, was an der App eigentlich „smart“ ist. Die ehrliche Antwort der AI: nur eine feste Formel. Daraus entstand im Dialog die Erweiterung um Aufwand, Fortschritt, Zeitempfindlichkeit und Vorschläge (US13–US16).
+
+## 1. Design im Dialog: die AI lag beim Faktor Zeit daneben
+
+**Prompt:** „Was ist an dem im Moment smart?“ und danach „Wie wäre es mit so einer Browser-AI? Sollte kostenlos sein.“
+
+**Verlauf:**
+
+| Schritt | Vorschlag der AI | Einwand des Teams | Ergebnis |
+|---|---|---|---|
+| 1 | Begründung anzeigen; Cloud-AI wegen DSGVO und Kosten eher nicht | Browser-AI, kostenlos | lokales Modell im Browser |
+| 2 | kleines generatives Modell, das Frist und Wichtigkeit liefert | „Kann man das Datum nicht in einen int umwandeln?“ | Modell rechnet keine Daten, der Code liefert die Zahlen |
+| 3 | Modell soll die Zeit **nicht** beachten, sonst zählt sie doppelt | „Zeit ist doch auch wichtig“ – und nicht linear: Ein Tag ohne Küche putzen ist schlimmer als ein Tag weniger Lernen drei Wochen vor der Prüfung | neues Merkmal **Zeitempfindlichkeit**: Das Modell bewertet einmal, *wie* eine Aufgabe auf Zeit reagiert; der Code rechnet täglich mit den Resttagen |
+| 4 | Aufwand als Feld | „Manche Aufgaben sind nicht nach einem Mal fertig“ | Fortschritt als Schieberegler, Restaufwand und Puffer |
+| 5 | Bachelorarbeit: Zeitempfindlichkeit „niedrig“ | „Eine Woche vor der Deadline ist sie doch kritisch, sie bleibt ja nicht durchgehend niedrig“ | Nachgerechnet: D lag eine Woche vorher erst bei 2. Ursache war nicht die Kurve, sondern die größte Aufwandsstufe (3 Tage). Neue Stufe „mehrere Wochen“ (14 Tage), Beschriftung präzisiert (requirements.md #21) |
+
+**Unterschied AI-Vorschlag und Ergebnis:** Die AI hatte Zeit und Semantik strikt getrennt und den Einwand in Schritt 3 zunächst nur als „Doppelzählung“ gesehen. Der Hinweis des Teams, dass Zeitdruck je nach Aufgabe unterschiedlich wirkt, war der eigentliche Gewinn der Erweiterung. Die Lösung verbindet beides: Das Modell liefert die Semantik einmal beim Anlegen, die Formel bleibt deterministisch (requirements.md Kapitel 7.2, #20).
+
+## 2. AI-Vorschlag verworfen: generatives Modell → Embedding-Modell
+
+**Vorschlag der AI im Gespräch:** Transformers.js mit einem kleinen generativen Modell (Qwen2.5-0.5B, ca. 500 MB), das Wichtigkeit und Aufwand als Text ausgibt.
+
+**Bei der Umsetzung geändert:** Die AI hat beim Prüfen der Modellgrößen vorgeschlagen, stattdessen ein Embedding-Modell (118 MB) mit Vergleich gegen bewertete Beispielaufgaben zu nehmen. Gründe: gleicher Titel ergibt immer denselben Vorschlag, keine Textantwort, die man parsen muss, viermal kleiner, läuft ohne WebGPU. Die Entscheidung ist in ADR-005 festgehalten.
+
+**Lehre:** Der erste Vorschlag im Gespräch war plausibel, aber nicht geprüft. Erst der Blick auf Modellgrößen und Browser-Unterstützung hat die bessere Variante gezeigt.
+
+## 3. AI-Vorschläge gemessen statt geglaubt
+
+**Prompt (sinngemäß):** „Prüfe, wie gut die Vorschläge an Aufgaben sind, die nicht in den Beispielen stehen.“
+
+**Ergebnis:** Auswertungsskript `scripts/evaluate-suggestions.mts` mit 28 Testaufgaben. Die Soll-Bewertung der Testaufgaben und der rund 50 Beispiele hat die AI vorgeschlagen; das Team muss sie noch durchsehen, denn die Messung ist nur so gut wie diese Bewertung. Danach hat die AI zwei Modelle und verschiedene Einstellungen verglichen (Auszug):
+
+| Variante | Wichtigkeit Ø Abweichung | ±1 | Aufwand | Zeitempf. |
+|---|---|---|---|---|
+| MiniLM, 5 Nachbarn, Gewicht hoch 2 (erste Version) | 1,07 | 79 % | 75 % | 75 % |
+| MiniLM, 1 Nachbar | 1,32 | 82 % | 75 % | 79 % |
+| multilingual-e5-small, 3 Nachbarn | 0,86 | 89 % | 75 % | 64 % |
+| **MiniLM, 5 Nachbarn, Gewicht hoch 4 (gewählt)** | **0,93** | **79 %** | **75 %** | **79 %** |
+
+Gewählt wurde die ausgewogenste Variante, nicht der beste Einzelwert. Einschränkung: Ausgewählt an denselben 28 Aufgaben, die Werte sind daher eher optimistisch. Für Phase 4 ist ein getrenntes Testset sinnvoll.
+
+**Typische Fehler:**
+
+- „Masterarbeit Kapitel 3“ → Wichtigkeit 5 statt 9, ähnlichstes Beispiel war „Buch lesen“. Das Modell kennt den Zusammenhang Masterarbeit – Bachelorarbeit nicht gut genug.
+- „Bettwäsche wechseln“ → Zeitempfindlichkeit niedrig statt hoch, ähnlichstes Beispiel „Miete überweisen“ (wegen „wechseln“/„überweisen“?).
+- Allgemeine Beispiele wie „Übungsblatt abgeben“ tauchen bei vielen Anfragen als Nachbar auf. Die höhere Gewichtung (hoch 4) dämpft das.
+
+**Bewusst nicht gemacht:** Die Fehlerfälle als Beispiele nachzutragen, nur damit das Testset besser aussieht. Das hätte die Messung wertlos gemacht.
+
+## 4. Fristen mit Regeln statt AI
+
+Die AI hat vorgeschlagen, die Frist nicht vom Modell erkennen zu lassen, sondern mit Regeln (`parse-due-date.ts`). Sie hat Regeln und Tests gemeinsam geschrieben, darunter Grenzfälle wie „bis Montag“ an einem Montag (nächste Woche), „3.1.“ im Dezember (nächstes Jahr), „in 1 Monat“ am 31.01. (28.02.) und Wortteile wie „Morgenroutine“, die nicht als „morgen“ gelten dürfen.
+
+## 5. Versuch: mehr Beispiele – Ergebnis schlechter
+
+**Frage des Teams:** „Würden mehr Beispiele die Vorschläge verbessern?“
+
+**Erwartung der AI:** ja, weil die Fehler aus Abschnitt 3 nach Lücken in den Beispielen aussahen. Vorher festgelegt: Bewertungsregeln für einheitliche Beispiele (jetzt oben in `examples.ts`), Testaufgaben werden nicht nachgetragen, Ergebnis wird so dokumentiert, wie es kommt.
+
+**Versuch:** 73 neue Beispiele für die Lücken (Abschlussarbeit, Haushalt im Detail, Tiere, Arbeit, Behörden, Auto, Digitales), insgesamt 124.
+
+| Variante | Wichtigkeit Ø Abweichung | ±1 | Aufwand | Zeitempf. |
+|---|---|---|---|---|
+| 51 Beispiele (bisher) | 0,93 | 79 % | 75 % | 79 % |
+| 124 Beispiele, gleiche Einstellungen | 1,18 | 68 % | 68 % | 79 % |
+| 124 Beispiele, beste Einstellung neu gesucht (7 Nachbarn) | 1,00 | 71 % | 75 % | 79 % |
+| 124 Beispiele, Modell multilingual-e5-small | 0,79 | 93 % | 68 % | 71 % |
+
+**Warum schlechter:** Das Modell misst, ob zwei Texte *vom Gleichen handeln*, nicht ob sie *gleich wichtig* sind. Mit mehr Beispielen findet es öfter einen thematisch nahen, aber falsch bewerteten Nachbarn: „Stromrechnung überweisen“ landete bei „Alte Elektrogeräte entsorgen“ (Strom ≈ Elektro), „Bettwäsche wechseln“ bei „Wohnung ausmalen“.
+
+**Wie aussagekräftig:** wenig. Bei 28 Testaufgaben sind 10 Prozentpunkte genau 3 Aufgaben. Die Unterschiede liegen im Bereich des Zufalls. Sicher ist nur: Mehr Beispiele haben **keine messbare Verbesserung** gebracht. Die e5-Variante wäre bei der Wichtigkeit besser, bei Aufwand und Zeitempfindlichkeit schlechter. Weiteres Suchen nach der besten Einstellung am selben Testset hätte nur das Testset auswendig gelernt.
+
+**Entscheidung:** zurück zu den 51 Beispielen; die Bewertungsregeln bleiben. Für Phase 4: Das Team schreibt ein größeres, unabhängiges Testset (z. B. 100 Aufgaben), bevor Beispiele oder Modell weiter geändert werden.
+
+**Lehre:** Die naheliegende Verbesserung hat nicht funktioniert. Ohne Messung wäre die schlechtere Version ausgeliefert worden.
+
