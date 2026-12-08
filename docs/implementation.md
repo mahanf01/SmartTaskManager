@@ -168,11 +168,19 @@ Umgesetzt im Anschluss an Phase 3 auf dem Branch `smart-priority` (US13–US16, 
 
 Die Einstellungen (5 Nachbarn, Gewicht hoch 4, Modell) wurden an genau diesen 28 Aufgaben ausgewählt; die Werte sind daher eher optimistisch. Typische Fehler und der Vergleich der Varianten stehen in [ai-usage.md](ai-usage.md#phase-3b--erweiterung-smarte-priorisierung).
 
+### Eigene erledigte Aufgaben als Beispiele (US17)
+
+- Beim Klick auf „✨ Vorschlag“ lädt die App die erledigten Aufgaben (`/api/tasks?status=done`). Als Beispiel zählen nur Aufgaben mit eingetragenem Aufwand, bei gleichem Titel die zuletzt erledigte, höchstens 200 (`lib/personal-examples.ts`).
+- Eine eigene Aufgabe hat Vorrang, wenn ihre Ähnlichkeit mindestens **0,75** beträgt. Gemessen: Wiederholungen derselben Aufgabe liegen bei 0,76–0,91 („Übungsblatt Mathe 4/5“ 0,91, „Küche putzen/sauber machen“ 0,87), die thematischen Fehlgriffe aus dem Beispiel-Versuch darunter („Stromrechnung überweisen/Elektrogeräte entsorgen“ 0,66). Darunter gelten die allgemeinen Beispiele, eigene Aufgaben können also nichts verschlechtern.
+- Die Vektoren eigener Aufgaben werden im Browser zwischengespeichert, solange die Seite offen ist, und nirgends gespeichert.
+- **Auswertung auf der Konto-Seite:** Für jede eigene Aufgabe wird der Vorschlag ohne sie selbst berechnet (leave-one-out) und mit ihren Werten verglichen, einmal nur mit den allgemeinen Beispielen und einmal mit den eigenen.
+- Bewusst kein Zusatzformular beim Abhaken (NF1): Wer einen Vorschlag korrigiert, hat damit schon bewertet.
+
 ### Geprüft
 
-- 45 Unit-Tests (Priorisierung mit Aufwand, Fortschritt und Zeitempfindlichkeit, Fristerkennung, Nachbarsuche, Begründung, Eingabeprüfung), Lint, Typprüfung, Build.
+- 49 Unit-Tests (Priorisierung mit Aufwand, Fortschritt und Zeitempfindlichkeit, Fristerkennung, Nachbarsuche, Begründung, Eingabeprüfung), Lint, Typprüfung, Build.
 - Gegen die echte Datenbank, lokal und auf Vercel: neue Felder anlegen und ändern, Fortschritt 50 % senkt die Dringlichkeit wie in Kapitel 7.2, ungültige Werte (Fortschritt 55 %, unbekannte Stufe) ergeben `400`, Stufe „mehrere Wochen“ nach der dritten Migration.
-- Im Browser vom Team: „✨ Vorschlag“ (Laden des Modells, Frist aus dem Titel, Vorschläge), Fortschritt-Schieberegler, Begründung.
+- Im Browser vom Team: „✨ Vorschlag“ (Laden des Modells, Frist aus dem Titel, Vorschläge), Fortschritt-Schieberegler, Begründung. Eigene Beispiele und die Auswertung auf der Konto-Seite: noch offen.
 
 ### Einschränkungen
 

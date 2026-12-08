@@ -58,8 +58,9 @@ Der MVP-Scope ist in [mvp.md](mvp.md) beschrieben.
 | US14 | Als Nutzer möchte ich angeben, wie zeitkritisch eine Aufgabe ist, damit z. B. Haushalt nicht liegen bleibt und Langzeitprojekte nicht zu früh drängen. | F12 | Could |
 | US15 | Als Nutzer möchte ich beim Anlegen Vorschläge für Frist, Wichtigkeit, Aufwand und Zeitempfindlichkeit bekommen, damit das Eintragen schneller geht. | F13 | Could |
 | US16 | Als Nutzer möchte ich sehen, warum eine Aufgabe an ihrer Stelle steht, damit ich der automatischen Sortierung vertrauen kann. | F14 | Could |
+| US17 | Als Nutzer möchte ich, dass die Vorschläge aus meinen erledigten Aufgaben lernen, damit sie zu meiner eigenen Einschätzung passen. | F15 | Could |
 
-US13–US16 sind eine Erweiterung nach dem MVP (Stand 07.12.2026), umgesetzt im Anschluss an Phase 3.
+US13–US17 sind eine Erweiterung nach dem MVP (Stand 08.12.2026), umgesetzt im Anschluss an Phase 3.
 
 ### Akzeptanzkriterien
 
@@ -139,6 +140,13 @@ US13–US16 sind eine Erweiterung nach dem MVP (Stand 07.12.2026), umgesetzt im 
 **US16 – Begründung der Reihenfolge**
 - Jede offene Aufgabe zeigt eine kurze Begründung, z. B. „Frist in 5 Tagen, noch 3 Tage Arbeit: 2 Tage Puffer · Wichtigkeit 8“.
 
+**US17 – Vorschläge lernen aus erledigten Aufgaben**
+- Erledigte Aufgaben mit eingetragenem Aufwand dienen als eigene Beispiele; beim Abhaken ist keine zusätzliche Eingabe nötig.
+- Eine eigene Aufgabe wird nur verwendet, wenn sie praktisch dieselbe Aufgabe ist (z. B. „Übungsblatt Mathe 5“ nach „Übungsblatt Mathe 4“); sonst gelten die allgemeinen Beispiele.
+- Der Hinweis nennt die Quelle („aus deiner erledigten Aufgabe …“).
+- Auf der Konto-Seite lässt sich auswerten, wie gut die Vorschläge die eigenen Bewertungen treffen, mit und ohne eigene Beispiele.
+- Alles wird im Browser berechnet; es wird nichts zusätzlich gespeichert.
+
 ## 4. Funktionale Anforderungen
 
 | ID | Anforderung | User Stories |
@@ -157,6 +165,7 @@ US13–US16 sind eine Erweiterung nach dem MVP (Stand 07.12.2026), umgesetzt im 
 | F12 | Zeitempfindlichkeit pro Aufgabe | US14 |
 | F13 | Vorschläge beim Anlegen: Frist aus dem Titel (Regeln), Wichtigkeit, Aufwand und Zeitempfindlichkeit (lokales AI-Modell) | US15 |
 | F14 | Begründung der Reihenfolge | US16 |
+| F15 | Vorschläge lernen aus erledigten Aufgaben | US17 |
 
 ## 5. Nichtfunktionale Anforderungen
 
@@ -175,7 +184,7 @@ US13–US16 sind eine Erweiterung nach dem MVP (Stand 07.12.2026), umgesetzt im 
 |---|---|
 | **Must** | F1, F2, F3, F4, F5, F9, NF1, NF3, NF4, NF5 |
 | **Should** | F6, F8, F10, NF2, NF6 |
-| **Could** | F7, F11, F12, F13, F14 |
+| **Could** | F7, F11, F12, F13, F14, F15 |
 | **Won't (vorerst)** | Native Handy-App, Erinnerungen per E-Mail oder Push, E-Mail-Bestätigung bei der Registrierung, Teamfunktionen, Kalender-Anbindung |
 
 Das MVP umfasst genau die Must-Anforderungen, siehe [mvp.md](mvp.md).
