@@ -1,75 +1,86 @@
-// Kleines Sprachmodell im Browser (Transformers.js). Wandelt Texte in Bedeutungs-Vektoren um:
-// ähnliche Aufgaben ergeben ähnliche Vektoren, auch bei anderen Wörtern („Abwasch“ ≈ „Geschirr spülen“).
-// Läuft komplett lokal; die Aufgabentitel verlassen das Gerät nicht (NF5, ADR-005).
-// Das Modell wird erst beim ersten Klick auf „Vorschlag“ geladen und danach vom Browser gecacht.
+// Schnittstelle der Oberfläche zum AI-Modell. Das Modell selbst läuft in einem Web Worker
+// (worker.ts) komplett im Browser; die Aufgabentitel verlassen das Gerät nicht (NF5, ADR-005).
+// Geladen wird es nur, wenn der Nutzer die AI-Vorschläge eingeschaltet hat (ADR-006).
 
-import type { FeatureExtractionPipeline, ProgressInfo } from "@huggingface/transformers";
-import { EXAMPLES, type LabeledExample } from "./examples";
-import { leaveOneOut, suggestFromNeighbors, type ExampleSet, type LeaveOneOutResult, type Suggestion } from "./neighbors";
+import type { LabeledExample } from "./examples";
+import type { Suggestion } from "./neighbors";
+import type { EvaluationResult, WorkerRequest, WorkerResponse } from "./protocol";
 
-/** mehrsprachig (inkl. Deutsch), quantisiert ca. 118 MB */
-export const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
-
-interface LoadedModel {
-  extractor: FeatureExtractionPipeline;
-  examples: ExampleSet;
+export type ModelState = "idle" | "loading" | "ready" | "error";
+export interface ModelStatus {
+  state: ModelState;
+  /** Download-Fortschritt beim ersten Laden, 0–100 */
+  percent: number;
 }
 
-let loaded: Promise<LoadedModel> | null = null;
-/** Vektoren eigener Aufgaben, damit sie nicht bei jedem Klick neu berechnet werden */
-const personalCache = new Map<string, number[]>();
+type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
+type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
 
-async function embed(extractor: FeatureExtractionPipeline, texts: string[]): Promise<number[][]> {
-  if (texts.length === 0) return [];
-  const output = await extractor(texts, { pooling: "mean", normalize: true });
-  return output.tolist() as number[][];
+let worker: Worker | null = null;
+let nextId = 0;
+const pending = new Map<number, Pending>();
+let status: ModelStatus = { state: "idle", percent: 0 };
+const listeners = new Set<() => void>();
+
+function setStatus(next: ModelStatus) {
+  status = next;
+  listeners.forEach((listener) => listener());
 }
 
-function load(onProgress?: (percent: number) => void): Promise<LoadedModel> {
-  loaded ??= (async () => {
-    const { pipeline } = await import("@huggingface/transformers");
-    const extractor = await pipeline("feature-extraction", MODEL_ID, {
-      dtype: "q8",
-      progress_callback: (info: ProgressInfo) => {
-        if (info.status === "progress" && info.file.endsWith(".onnx")) onProgress?.(Math.round(info.progress));
-      },
-    });
-    const vectors = await embed(extractor, EXAMPLES.map((example) => example.text));
-    return { extractor, examples: { vectors, examples: EXAMPLES } };
-  })().catch((error) => {
-    loaded = null; // nächster Klick versucht es erneut
-    throw error;
+function getWorker(): Worker {
+  if (worker) return worker;
+  worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
+    if (data.type === "progress") {
+      setStatus({ state: "loading", percent: data.percent });
+      return;
+    }
+    const request = pending.get(data.id);
+    pending.delete(data.id);
+    if (data.type === "error") {
+      request?.reject(new Error(data.message));
+    } else {
+      setStatus({ state: "ready", percent: 100 });
+      request?.resolve(data.result);
+    }
+  };
+  return worker;
+}
+
+function send<T>(request: DistributiveOmit<WorkerRequest, "id">): Promise<T> {
+  const id = nextId++;
+  return new Promise<T>((resolve, reject) => {
+    pending.set(id, { resolve: resolve as (value: unknown) => void, reject });
+    getWorker().postMessage({ ...request, id });
   });
-  return loaded;
 }
 
-async function personalSet(extractor: FeatureExtractionPipeline, personal: LabeledExample[]): Promise<ExampleSet> {
-  const missing = [...new Set(personal.map((p) => p.text))].filter((text) => !personalCache.has(text));
-  const vectors = await embed(extractor, missing);
-  missing.forEach((text, i) => personalCache.set(text, vectors[i]));
-  return { vectors: personal.map((p) => personalCache.get(p.text)!), examples: personal };
+/** Für useSyncExternalStore: Status des Modells beobachten. */
+export function subscribeModelStatus(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+export const getModelStatus = () => status;
+export const getServerModelStatus = (): ModelStatus => ({ state: "idle", percent: 0 });
+
+/** Lädt das Modell im Hintergrund; aus dem Browser-Cache dauert das nur Sekunden. */
+export async function preload(): Promise<void> {
+  if (status.state === "loading" || status.state === "ready") return;
+  setStatus({ state: "loading", percent: 0 });
+  try {
+    await send({ type: "load" });
+  } catch (error) {
+    setStatus({ state: "error", percent: 0 });
+    throw error;
+  }
 }
 
-/**
- * Schlägt Wichtigkeit, Aufwand und Zeitempfindlichkeit vor; null, wenn nichts ähnlich genug ist.
- * `personal`: eigene erledigte Aufgaben, die bei praktisch gleichen Titeln Vorrang haben.
- */
-export async function suggest(
-  text: string,
-  personal: LabeledExample[] = [],
-  onProgress?: (percent: number) => void,
-): Promise<Suggestion | null> {
-  const { extractor, examples } = await load(onProgress);
-  const [query] = await embed(extractor, [text]);
-  return suggestFromNeighbors(query, examples, await personalSet(extractor, personal));
+/** Schlägt Wichtigkeit, Aufwand und Zeitempfindlichkeit vor; null, wenn nichts ähnlich genug ist. */
+export function suggest(text: string, personal: LabeledExample[]): Promise<Suggestion | null> {
+  return send({ type: "suggest", text, personal });
 }
 
 /** Leave-one-out-Messung an den eigenen erledigten Aufgaben, mit und ohne eigene Beispiele. */
-export async function evaluatePersonal(
-  personal: LabeledExample[],
-  onProgress?: (percent: number) => void,
-): Promise<{ withPersonal: LeaveOneOutResult; examplesOnly: LeaveOneOutResult }> {
-  const { extractor, examples } = await load(onProgress);
-  const own = await personalSet(extractor, personal);
-  return { withPersonal: leaveOneOut(examples, own), examplesOnly: leaveOneOut(examples, own, false) };
+export function evaluatePersonal(personal: LabeledExample[]): Promise<EvaluationResult> {
+  return send({ type: "evaluate", personal });
 }
