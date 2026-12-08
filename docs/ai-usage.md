@@ -379,3 +379,13 @@ Die AI hat vorgeschlagen, die Frist nicht vom Modell erkennen zu lassen, sondern
 
 **Lehre:** Die naheliegende Verbesserung hat nicht funktioniert. Ohne Messung wäre die schlechtere Version ausgeliefert worden.
 
+## 6. Idee des Teams: aus erledigten Aufgaben lernen
+
+**Vorschlag des Teams:** Erledigte Aufgaben sollen als Beispiele dienen, weil sie konkreter und an den Nutzer angepasst sind, mit der Sorge, dass das Problem aus Abschnitt 5 wiederkommt.
+
+**Einschätzung der AI:** Das Problem aus Abschnitt 5 entstand durch thematisch nahe, aber anders bewertete Beispiele. Eigene Aufgaben wiederholen sich dagegen oft fast wörtlich („Küche putzen“ jede Woche), und ihre Bewertung ist per Definition die des Nutzers. Damit nur solche Wiederholungen zählen, hat die AI die Ähnlichkeit typischer Paare gemessen und eine Schwelle von 0,75 gewählt (implementation.md, Kapitel 9).
+
+**Unterschied zum Vorschlag:** Das Team wollte beim Abhaken Werte eintragen lassen. Die AI hat davon abgeraten: Die Werte stehen schon in der Aufgabe, und ein Pflichtschritt beim Erledigen widerspricht NF1. Umgesetzt ohne Zusatzformular; ein optionaler Klick „Aufwand war weniger / passt / mehr“ ist als nächster Schritt vorgemerkt.
+
+**Messung:** Ein festes Testset geht hier nicht, weil jeder Nutzer andere Aufgaben hat. Deshalb misst die Konto-Seite mit den eigenen erledigten Aufgaben (leave-one-out), mit und ohne eigene Beispiele. Ergebnisse aus echter Nutzung: noch offen.
+

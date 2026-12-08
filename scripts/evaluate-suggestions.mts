@@ -48,7 +48,7 @@ const testVectors = await embed(TEST_SET.map((t) => t.text));
 
 let absError = 0, withinOne = 0, effortHits = 0, sensitivityHits = 0, none = 0;
 for (const [i, expected] of TEST_SET.entries()) {
-  const s = suggestFromNeighbors(testVectors[i], exampleVectors, EXAMPLES);
+  const s = suggestFromNeighbors(testVectors[i], { vectors: exampleVectors, examples: EXAMPLES });
   if (!s) {
     none++;
     console.log(`– ${expected.text}: kein Vorschlag`);

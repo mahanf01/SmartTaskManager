@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { EFFORT_LABELS, SENSITIVITY_LABELS } from "@/lib/labels";
 import { localToday } from "@/lib/local-date";
+import { loadPersonalExamples } from "@/lib/personal-examples";
 import {
   EFFORT_LEVELS,
   TIME_SENSITIVITIES,
@@ -81,14 +82,21 @@ export function TaskForm({
     try {
       setHint("Lade das AI-Modell (einmalig ca. 150 MB) …");
       const { suggest: suggestWithModel } = await import("@/modules/suggestions/model");
-      const suggestion = await suggestWithModel(parsed.title, (percent) =>
+      // Eigene erledigte Aufgaben als Beispiele (US17); ohne sie geht es mit den allgemeinen weiter
+      const personal = await loadPersonalExamples().catch(() => []);
+      const suggestion = await suggestWithModel(parsed.title, personal, (percent) =>
         setHint(`Lade das AI-Modell (einmalig ca. 150 MB) … ${percent} %`),
       );
       if (suggestion) {
         setImportance(suggestion.importance);
         setEffort(suggestion.effort);
         setTimeSensitivity(suggestion.timeSensitivity);
-        setHint(`Vorschlag übernommen, ähnlich wie „${suggestion.similarTo.join("“ und „")}“. Bitte prüfen.`);
+        const similar = `„${suggestion.similarTo.join("“ und „")}“`;
+        setHint(
+          suggestion.source === "personal"
+            ? `Vorschlag aus deiner erledigten Aufgabe ${similar}. Bitte prüfen.`
+            : `Vorschlag übernommen, ähnlich wie ${similar}. Bitte prüfen.`,
+        );
       } else {
         setHint(
           parsed.dueDate
