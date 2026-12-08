@@ -1,7 +1,25 @@
 // Beispielaufgaben mit Bewertung, gegen die das Modell neue Titel vergleicht (k-nächste Nachbarn).
-// Wichtigkeit bewertet nur die Sache selbst, nie den Termin: Den deckt die Dringlichkeit ab
-// (requirements.md, Kapitel 7.2). Die Liste ist bewusst gemischt: Studium, Arbeit, Haushalt,
-// Behörden, Gesundheit, Freizeit.
+// Die Liste ist bewusst gemischt: Studium, Arbeit, Haushalt, Behörden, Gesundheit, Freizeit.
+// Neue Beispiele bitte nach diesen Regeln bewerten, damit sie sich nicht widersprechen:
+//
+// Wichtigkeit (nur die Sache, nie der Termin – den deckt die Dringlichkeit ab, Kapitel 7.2):
+//   9–10  ernste Folgen für Studium, Job, Gesundheit oder Geld (Prüfung, Medikamente, Mahnung, Miete)
+//   7–8   wichtig, spürbare Folgen (Behörden, Bewerbung, Arzttermin, Abgaben)
+//   5–6   nützlich oder sozial (Einkauf, Geschenke, Familie anrufen)
+//   3–4   Routine im Haushalt, Sport, kleine Reparaturen
+//   1–2   Freizeit und Komfort
+// Aufwand: realistische Arbeitszeit insgesamt, nicht die Zeit bis zur Frist.
+// Zeitempfindlichkeit:
+//   hoch     wird mit jedem Tag schlechter oder verfällt (Haushalt, Lebensmittel, Tiere, Mahnungen)
+//   niedrig  langes Projekt oder egal wann, solange vor der Frist (Lernen, Abschlussarbeit, Ausmisten)
+//   normal   einmalige Erledigung
+//
+// Die Testaufgaben in scripts/evaluate-suggestions.mts dürfen hier nicht (auch nicht leicht
+// umformuliert) auftauchen, sonst misst die Auswertung nichts mehr.
+//
+// Mehr Beispiele sind nicht automatisch besser: Ein Versuch mit 124 Beispielen war in der
+// Auswertung schlechter als diese 51 (ai-usage.md, Phase 3b, Abschnitt 5). Neue Beispiele
+// daher nur zusammen mit einer Messung aufnehmen.
 
 import type { Effort, TimeSensitivity } from "@/modules/prioritization/prioritize";
 

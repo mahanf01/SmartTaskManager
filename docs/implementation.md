@@ -171,6 +171,6 @@ Die Einstellungen (5 Nachbarn, Gewicht hoch 4, Modell) wurden an genau diesen 28
 ### Einschränkungen
 
 - Erster Vorschlag braucht einmalig ca. 150 MB Download (Modell und Laufzeit); auf langsamen Geräten einige Sekunden Rechenzeit.
-- Aufgaben, die keinem Beispiel ähneln, bekommen schwache Vorschläge (z. B. „Masterarbeit Kapitel 3“ → Wichtigkeit 5 statt 9). Abhilfe: Beispiele ergänzen.
+- Aufgaben, die keinem Beispiel ähneln, bekommen schwache Vorschläge (z. B. „Masterarbeit Kapitel 3“ → Wichtigkeit 5 statt 9). Einfach mehr Beispiele zu ergänzen hat im Versuch nicht geholfen (ai-usage.md, Phase 3b, Abschnitt 5).
 - „Tage seit dem Anlegen“ (Zeitempfindlichkeit hoch ohne Frist) nutzt das UTC-Datum des Anlegens; kurz nach Mitternacht kann das einen Tag abweichen.
 

@@ -28,4 +28,4 @@ Beim Anlegen sollen Wichtigkeit, Aufwand und Zeitempfindlichkeit vorgeschlagen w
 - Gleicher Titel ergibt immer denselben Vorschlag (deterministisch). Die Qualität ist mit `npm run evaluate:ai` an Aufgaben außerhalb der Beispiele messbar (Ergebnisse in ai-usage.md).
 - Einmalig ca. 150 MB Download pro Browser (Modell und Laufzeit); auf langsamen Geräten dauert der erste Vorschlag einige Sekunden.
 - Neue Abhängigkeit `@huggingface/transformers` (nur im Browser geladen). Sie bringt für Node große Laufzeit-Pakete mit, die nur beim Installieren Platz brauchen, nicht in der ausgelieferten App.
-- Die Vorschläge sind nur so gut wie die Beispiele. Fehlt eine Art von Aufgabe, liegt der Vorschlag daneben; der Nutzer korrigiert ihn. Neue Beispiele verbessern das ohne Codeänderung.
+- Die Vorschläge sind nur so gut wie die Beispiele. Fehlt eine Art von Aufgabe, liegt der Vorschlag daneben; der Nutzer korrigiert ihn. Neue Beispiele lassen sich ohne Codeänderung ergänzen, verbessern die Vorschläge aber nicht automatisch und müssen gemessen werden (ai-usage.md).

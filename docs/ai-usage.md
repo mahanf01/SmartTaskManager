@@ -356,3 +356,26 @@ Gewählt wurde die ausgewogenste Variante, nicht der beste Einzelwert. Einschrä
 
 Die AI hat vorgeschlagen, die Frist nicht vom Modell erkennen zu lassen, sondern mit Regeln (`parse-due-date.ts`). Sie hat Regeln und Tests gemeinsam geschrieben, darunter Grenzfälle wie „bis Montag“ an einem Montag (nächste Woche), „3.1.“ im Dezember (nächstes Jahr), „in 1 Monat“ am 31.01. (28.02.) und Wortteile wie „Morgenroutine“, die nicht als „morgen“ gelten dürfen.
 
+## 5. Versuch: mehr Beispiele – Ergebnis schlechter
+
+**Frage des Teams:** „Würden mehr Beispiele die Vorschläge verbessern?“
+
+**Erwartung der AI:** ja, weil die Fehler aus Abschnitt 3 nach Lücken in den Beispielen aussahen. Vorher festgelegt: Bewertungsregeln für einheitliche Beispiele (jetzt oben in `examples.ts`), Testaufgaben werden nicht nachgetragen, Ergebnis wird so dokumentiert, wie es kommt.
+
+**Versuch:** 73 neue Beispiele für die Lücken (Abschlussarbeit, Haushalt im Detail, Tiere, Arbeit, Behörden, Auto, Digitales), insgesamt 124.
+
+| Variante | Wichtigkeit Ø Abweichung | ±1 | Aufwand | Zeitempf. |
+|---|---|---|---|---|
+| 51 Beispiele (bisher) | 0,93 | 79 % | 75 % | 79 % |
+| 124 Beispiele, gleiche Einstellungen | 1,18 | 68 % | 68 % | 79 % |
+| 124 Beispiele, beste Einstellung neu gesucht (7 Nachbarn) | 1,00 | 71 % | 75 % | 79 % |
+| 124 Beispiele, Modell multilingual-e5-small | 0,79 | 93 % | 68 % | 71 % |
+
+**Warum schlechter:** Das Modell misst, ob zwei Texte *vom Gleichen handeln*, nicht ob sie *gleich wichtig* sind. Mit mehr Beispielen findet es öfter einen thematisch nahen, aber falsch bewerteten Nachbarn: „Stromrechnung überweisen“ landete bei „Alte Elektrogeräte entsorgen“ (Strom ≈ Elektro), „Bettwäsche wechseln“ bei „Wohnung ausmalen“.
+
+**Wie aussagekräftig:** wenig. Bei 28 Testaufgaben sind 10 Prozentpunkte genau 3 Aufgaben. Die Unterschiede liegen im Bereich des Zufalls. Sicher ist nur: Mehr Beispiele haben **keine messbare Verbesserung** gebracht. Die e5-Variante wäre bei der Wichtigkeit besser, bei Aufwand und Zeitempfindlichkeit schlechter. Weiteres Suchen nach der besten Einstellung am selben Testset hätte nur das Testset auswendig gelernt.
+
+**Entscheidung:** zurück zu den 51 Beispielen; die Bewertungsregeln bleiben. Für Phase 4: Das Team schreibt ein größeres, unabhängiges Testset (z. B. 100 Aufgaben), bevor Beispiele oder Modell weiter geändert werden.
+
+**Lehre:** Die naheliegende Verbesserung hat nicht funktioniert. Ohne Messung wäre die schlechtere Version ausgeliefert worden.
+
