@@ -140,12 +140,13 @@ Umgesetzt im Anschluss an Phase 3 auf dem Branch `smart-priority` (US13–US16, 
 | AI-Vorschlag | `suggestions/model.ts`: Embedding-Modell im Browser, Vorschlag aus den 5 ähnlichsten Beispielaufgaben (`neighbors.ts`) |
 | Begründung | `explain()`: z. B. „Frist in 5 Tagen, noch 1,5 Tage Arbeit: 3,5 Tage Puffer · Wichtigkeit 8“ |
 
-### Ablauf „✨ Vorschlag“
+### Ablauf der Vorschläge
 
-1. Der Code sucht im Titel nach einer Frist und setzt sie ins Datumsfeld („Steuer bis Freitag“ → Titel „Steuer“, Frist Freitag).
-2. Beim ersten Klick lädt der Browser Modell und Laufzeit (zusammen ca. 150 MB, mit Fortschrittsanzeige) und wandelt die rund 50 Beispielaufgaben einmal in Vektoren um.
-3. Der Titel wird in einen Vektor umgewandelt und mit den Beispielen verglichen. Die fünf ähnlichsten bestimmen Wichtigkeit (gewichteter Mittelwert), Aufwand und Zeitempfindlichkeit (gewichtete Mehrheit). Gewicht = Ähnlichkeit hoch 4.
-4. Ist kein Beispiel ähnlich genug (Ähnlichkeit unter 0,35), gibt es keinen Vorschlag. Alle Felder bleiben änderbar.
+1. **Zustimmung (ADR-006):** Beim ersten Besuch fragt ein Dialog, ob die AI-Vorschläge aktiviert werden. Die Wahl liegt im `localStorage` des Browsers (`lib/ai-consent.ts`), der Schalter `AiSwitch` ändert sie.
+2. **Laden im Hintergrund:** Bei „an“ lädt ein Web Worker (`suggestions/worker.ts`) Modell und Laufzeit (zusammen ca. 150 MB beim ersten Mal, danach aus dem Browser-Cache in wenigen Sekunden) und wandelt die rund 50 Beispielaufgaben in Vektoren um. Die Oberfläche spricht nur über `suggestions/model.ts` mit dem Worker.
+3. **Frist beim Tippen:** Der Code sucht bei jeder Eingabe im Titel nach einer Frist und setzt sie ins Datumsfeld. Aus dem Titel entfernt wird die Angabe erst beim Anlegen, damit kein Text unter dem Cursor verschwindet.
+4. **Vorschlag nach einer Tipp-Pause (500 ms):** Der Worker wandelt den Titel in einen Vektor um und vergleicht ihn mit eigenen erledigten Aufgaben und den allgemeinen Beispielen. Die fünf ähnlichsten bestimmen Wichtigkeit (gewichteter Mittelwert), Aufwand und Zeitempfindlichkeit (gewichtete Mehrheit). Gewicht = Ähnlichkeit hoch 4.
+5. Ist kein Beispiel ähnlich genug (Ähnlichkeit unter 0,35), bleibt das Formular unverändert. Vorgeschlagene Felder sind mit ✨ markiert; selbst geänderte Felder überschreibt die AI nicht mehr.
 
 ### Entscheidungen
 
@@ -170,7 +171,7 @@ Die Einstellungen (5 Nachbarn, Gewicht hoch 4, Modell) wurden an genau diesen 28
 
 ### Eigene erledigte Aufgaben als Beispiele (US17)
 
-- Beim Klick auf „✨ Vorschlag“ lädt die App die erledigten Aufgaben (`/api/tasks?status=done`). Als Beispiel zählen nur Aufgaben mit eingetragenem Aufwand, bei gleichem Titel die zuletzt erledigte, höchstens 200 (`lib/personal-examples.ts`).
+- Beim ersten Vorschlag im Formular lädt die App die erledigten Aufgaben (`/api/tasks?status=done`). Als Beispiel zählen nur Aufgaben mit eingetragenem Aufwand, bei gleichem Titel die zuletzt erledigte, höchstens 200 (`lib/personal-examples.ts`).
 - Eine eigene Aufgabe hat Vorrang, wenn ihre Ähnlichkeit mindestens **0,75** beträgt. Gemessen: Wiederholungen derselben Aufgabe liegen bei 0,76–0,91 („Übungsblatt Mathe 4/5“ 0,91, „Küche putzen/sauber machen“ 0,87), die thematischen Fehlgriffe aus dem Beispiel-Versuch darunter („Stromrechnung überweisen/Elektrogeräte entsorgen“ 0,66). Darunter gelten die allgemeinen Beispiele, eigene Aufgaben können also nichts verschlechtern.
 - Die Vektoren eigener Aufgaben werden im Browser zwischengespeichert, solange die Seite offen ist, und nirgends gespeichert.
 - **Auswertung auf der Konto-Seite:** Für jede eigene Aufgabe wird der Vorschlag ohne sie selbst berechnet (leave-one-out) und mit ihren Werten verglichen, einmal nur mit den allgemeinen Beispielen und einmal mit den eigenen.
@@ -181,6 +182,7 @@ Die Einstellungen (5 Nachbarn, Gewicht hoch 4, Modell) wurden an genau diesen 28
 - 49 Unit-Tests (Priorisierung mit Aufwand, Fortschritt und Zeitempfindlichkeit, Fristerkennung, Nachbarsuche, Begründung, Eingabeprüfung), Lint, Typprüfung, Build.
 - Gegen die echte Datenbank, lokal und auf Vercel: neue Felder anlegen und ändern, Fortschritt 50 % senkt die Dringlichkeit wie in Kapitel 7.2, ungültige Werte (Fortschritt 55 %, unbekannte Stufe) ergeben `400`, Stufe „mehrere Wochen“ nach der dritten Migration.
 - Im Browser vom Team: „✨ Vorschlag“ (Laden des Modells, Frist aus dem Titel, Vorschläge), Fortschritt-Schieberegler, Begründung. Eigene Beispiele (Vorschlag aus erledigter Aufgabe, Gegenprobe mit unähnlicher Aufgabe) und die Auswertung auf der Konto-Seite ebenfalls im Browser getestet.
+- Schalter und Live-Vorschläge (US18) automatisiert in Headless-Chrome gegen den lokalen Produktions-Build: Dialog beim ersten Besuch; „Ja“ lädt das Modell im Worker (26 s mit leerem Cache); Vorschläge beim Tippen für „Küche putzen bis Freitag“, „Bachelorarbeit schreiben“, „Rechnung bezahlen morgen“; von Hand gesetzte Wichtigkeit bleibt; Datumsangabe wird beim Anlegen aus dem Titel entfernt; „Nein“ lädt nichts, Frist wird trotzdem erkannt; nach Neuladen kein Dialog; Schalter fragt erneut; keine Fehler in der Konsole.
 
 ### Einschränkungen
 

@@ -389,3 +389,17 @@ Die AI hat vorgeschlagen, die Frist nicht vom Modell erkennen zu lassen, sondern
 
 **Messung:** Ein festes Testset geht hier nicht, weil jeder Nutzer andere Aufgaben hat. Deshalb misst die Konto-Seite mit den eigenen erledigten Aufgaben (leave-one-out), mit und ohne eigene Beispiele. Ergebnisse aus echter Nutzung: noch offen.
 
+## 7. Idee des Teams: Schalter statt Button, Laden mit Zustimmung
+
+**Verlauf:**
+
+| Schritt | Team | AI | Ergebnis |
+|---|---|---|---|
+| 1 | „Das Modell im Hintergrund laden, damit man nicht so lange warten muss“ | riet davon ab, es für alle sofort zu laden (150 MB ungefragt, Ruckeln, NF2); schlug vor: aus dem Cache vorladen, beim Klick ins Titelfeld starten, Web Worker | – |
+| 2 | Popup beim ersten Besuch: Modell laden ja/nein; bei „Nein“ später erneut fragen | übernommen, besser als der eigene Vorschlag, weil nichts ungefragt geladen wird | Zustimmungsdialog |
+| 3 | „Statt Vorschlag ein Schalter, damit man nicht jedes Mal klicken muss“ | ergänzte zwei Regeln: Selbst geänderte Felder werden nicht überschrieben, und „bis Freitag“ verschwindet erst beim Anlegen aus dem Titel, nicht beim Tippen | Schalter, Vorschläge beim Tippen (ADR-006) |
+
+**Unterschied AI-Vorschlag und Ergebnis:** Der AI-Vorschlag aus Schritt 1 hätte das Modell beim Klick ins Titelfeld ungefragt geladen. Die Lösung des Teams mit ausdrücklicher Zustimmung ist datensparsamer und für den Nutzer nachvollziehbarer.
+
+**Selbst getestet statt nur gebaut:** Die AI hat den Web Worker nicht nur gebaut, sondern in einem Headless-Chrome per DevTools-Protokoll durchgespielt (Dialog, Laden, Tippen, manuelles Überschreiben, „Nein“, Neuladen). Dabei fiel ein Anzeigefehler auf („Fr., 11.12..“ mit doppeltem Punkt), der vor der Übergabe behoben wurde.
+

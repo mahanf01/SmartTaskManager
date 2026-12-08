@@ -59,8 +59,9 @@ Der MVP-Scope ist in [mvp.md](mvp.md) beschrieben.
 | US15 | Als Nutzer möchte ich beim Anlegen Vorschläge für Frist, Wichtigkeit, Aufwand und Zeitempfindlichkeit bekommen, damit das Eintragen schneller geht. | F13 | Could |
 | US16 | Als Nutzer möchte ich sehen, warum eine Aufgabe an ihrer Stelle steht, damit ich der automatischen Sortierung vertrauen kann. | F14 | Could |
 | US17 | Als Nutzer möchte ich, dass die Vorschläge aus meinen erledigten Aufgaben lernen, damit sie zu meiner eigenen Einschätzung passen. | F15 | Could |
+| US18 | Als Nutzer möchte ich selbst entscheiden, ob das AI-Modell geladen wird, und bei eingeschalteten Vorschlägen nicht jedes Mal klicken müssen. | F16 | Could |
 
-US13–US17 sind eine Erweiterung nach dem MVP (Stand 08.12.2026), umgesetzt im Anschluss an Phase 3.
+US13–US18 sind eine Erweiterung nach dem MVP (Stand 08.12.2026), umgesetzt im Anschluss an Phase 3.
 
 ### Akzeptanzkriterien
 
@@ -132,8 +133,9 @@ US13–US17 sind eine Erweiterung nach dem MVP (Stand 08.12.2026), umgesetzt im 
 - Niedrig: Die Dringlichkeit bleibt lange gering und steigt erst kurz vor der Frist steil an.
 
 **US15 – Vorschläge beim Anlegen**
-- Ein Klick auf „Vorschlag“ erkennt eine Frist im Titel (z. B. „bis Freitag“, „31.12.“, „in 3 Tagen“), setzt sie ins Datumsfeld und entfernt sie aus dem Titel. Das erledigen feste Regeln, keine AI.
-- Wichtigkeit, Aufwand und Zeitempfindlichkeit schlägt ein kleines AI-Modell aus dem Text vor. Die Wichtigkeit bewertet nur die Sache selbst, nicht den Termin.
+- Schon beim Tippen wird eine Frist im Titel erkannt (z. B. „bis Freitag“, „31.12.“, „in 3 Tagen“) und ins Datumsfeld gesetzt; beim Anlegen wird die Angabe aus dem Titel entfernt. Das erledigen feste Regeln, keine AI, und es funktioniert auch bei ausgeschalteten AI-Vorschlägen.
+- Wichtigkeit, Aufwand und Zeitempfindlichkeit schlägt ein kleines AI-Modell aus dem Text vor, sobald nach dem Tippen eine kurze Pause entsteht (US18). Die Wichtigkeit bewertet nur die Sache selbst, nicht den Termin.
+- Vorgeschlagene Felder sind mit ✨ markiert. Ein Feld, das der Nutzer selbst ändert, wird nicht mehr überschrieben. Beim Bearbeiten bestehender Aufgaben gibt es keine automatischen Vorschläge.
 - Das Modell läuft im Browser; die Aufgabentitel verlassen das Gerät nicht (NF5, ADR-005).
 - Alle Vorschläge lassen sich vor dem Speichern ändern. Ohne Modell (z. B. kein Netz beim ersten Laden) funktioniert die App wie vorher.
 
@@ -146,6 +148,12 @@ US13–US17 sind eine Erweiterung nach dem MVP (Stand 08.12.2026), umgesetzt im 
 - Der Hinweis nennt die Quelle („aus deiner erledigten Aufgabe …“).
 - Auf der Konto-Seite lässt sich auswerten, wie gut die Vorschläge die eigenen Bewertungen treffen, mit und ohne eigene Beispiele.
 - Alles wird im Browser berechnet; es wird nichts zusätzlich gespeichert.
+
+**US18 – AI-Vorschläge ein- und ausschalten**
+- Beim ersten Besuch fragt ein Dialog, ob die AI-Vorschläge aktiviert werden sollen, mit Hinweis auf den einmaligen Download (ca. 150 MB) und dass das Modell nur im Browser läuft.
+- „Ja“: Das Modell lädt sofort im Hintergrund, ohne die Oberfläche zu bremsen. „Nein“: Es wird nichts geladen.
+- Ein Schalter im Formular und auf der Konto-Seite zeigt den Zustand (aus, lädt …, bereit) und ändert ihn. Einschalten fragt mit demselben Dialog nach.
+- Die Wahl gilt pro Browser und bleibt nach einem Neuladen erhalten.
 
 ## 4. Funktionale Anforderungen
 
@@ -166,6 +174,7 @@ US13–US17 sind eine Erweiterung nach dem MVP (Stand 08.12.2026), umgesetzt im 
 | F13 | Vorschläge beim Anlegen: Frist aus dem Titel (Regeln), Wichtigkeit, Aufwand und Zeitempfindlichkeit (lokales AI-Modell) | US15 |
 | F14 | Begründung der Reihenfolge | US16 |
 | F15 | Vorschläge lernen aus erledigten Aufgaben | US17 |
+| F16 | AI-Vorschläge per Schalter, Rückfrage vor dem Laden, Vorschläge beim Tippen | US18 |
 
 ## 5. Nichtfunktionale Anforderungen
 
@@ -184,7 +193,7 @@ US13–US17 sind eine Erweiterung nach dem MVP (Stand 08.12.2026), umgesetzt im 
 |---|---|
 | **Must** | F1, F2, F3, F4, F5, F9, NF1, NF3, NF4, NF5 |
 | **Should** | F6, F8, F10, NF2, NF6 |
-| **Could** | F7, F11, F12, F13, F14, F15 |
+| **Could** | F7, F11, F12, F13, F14, F15, F16 |
 | **Won't (vorerst)** | Native Handy-App, Erinnerungen per E-Mail oder Push, E-Mail-Bestätigung bei der Registrierung, Teamfunktionen, Kalender-Anbindung |
 
 Das MVP umfasst genau die Must-Anforderungen, siehe [mvp.md](mvp.md).

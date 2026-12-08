@@ -1,6 +1,6 @@
 # ADR-005: Lokales AI-Modell im Browser für Vorschläge
 
-- **Status:** angenommen
+- **Status:** angenommen; Zeitpunkt des Ladens ersetzt durch [ADR-006](006-ai-vorschlaege-per-schalter.md)
 - **Datum:** 07.12.2026
 
 ## Kontext
