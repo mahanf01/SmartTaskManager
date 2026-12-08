@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { loadPersonalExamples } from "@/lib/personal-examples";
+import { evaluatePersonal, preload } from "@/modules/suggestions/model";
 import type { LeaveOneOutResult } from "@/modules/suggestions/neighbors";
+import type { EvaluationResult } from "@/modules/suggestions/protocol";
+import { AiSwitch, useAiSuggestions } from "./AiSuggestionsProvider";
 
 const percent = (share: number) => `${Math.round(share * 100)} %`;
 
@@ -12,10 +15,9 @@ const percent = (share: number) => `${Math.round(share * 100)} %`;
  * einmal mit und einmal ohne eigene Beispiele.
  */
 export function SuggestionQuality() {
+  const { requestEnable } = useAiSuggestions();
   const [status, setStatus] = useState<string | null>(null);
-  const [result, setResult] = useState<{ withPersonal: LeaveOneOutResult; examplesOnly: LeaveOneOutResult } | null>(
-    null,
-  );
+  const [result, setResult] = useState<EvaluationResult | null>(null);
 
   async function run() {
     setResult(null);
@@ -26,9 +28,13 @@ export function SuggestionQuality() {
         setStatus("Noch zu wenige erledigte Aufgaben mit Aufwand. Mindestens zwei werden gebraucht.");
         return;
       }
+      if (!(await requestEnable())) {
+        setStatus("Für die Auswertung müssen die AI-Vorschläge eingeschaltet sein.");
+        return;
+      }
       setStatus("Lade das AI-Modell …");
-      const { evaluatePersonal } = await import("@/modules/suggestions/model");
-      setResult(await evaluatePersonal(personal, (p) => setStatus(`Lade das AI-Modell … ${p} %`)));
+      await preload();
+      setResult(await evaluatePersonal(personal));
       setStatus(null);
     } catch (error) {
       console.error(error);
@@ -44,10 +50,14 @@ export function SuggestionQuality() {
 
   return (
     <section className="max-w-md rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold">Wie gut kennen dich die Vorschläge?</h2>
+      <h2 className="text-lg font-semibold">AI-Vorschläge</h2>
+      <div className="mt-2">
+        <AiSwitch />
+      </div>
+      <h3 className="mt-4 font-semibold">Wie gut kennen dich die Vorschläge?</h3>
       <p className="mt-1 text-sm text-slate-600">
         Erledigte Aufgaben mit eingetragenem Aufwand dienen als deine eigenen Beispiele. Hier siehst du, wie gut
-        „✨ Vorschlag“ deine Bewertungen trifft. Alles wird nur in deinem Browser berechnet.
+        die AI deine Bewertungen trifft. Alles wird nur in deinem Browser berechnet.
       </p>
       <button type="button" onClick={run} className="btn-secondary mt-3">
         Auswerten
