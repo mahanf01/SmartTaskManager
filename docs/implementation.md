@@ -168,6 +168,12 @@ Umgesetzt im Anschluss an Phase 3 auf dem Branch `smart-priority` (US13–US16, 
 
 Die Einstellungen (5 Nachbarn, Gewicht hoch 4, Modell) wurden an genau diesen 28 Aufgaben ausgewählt; die Werte sind daher eher optimistisch. Typische Fehler und der Vergleich der Varianten stehen in [ai-usage.md](ai-usage.md#phase-3b--erweiterung-smarte-priorisierung).
 
+### Geprüft
+
+- 45 Unit-Tests (Priorisierung mit Aufwand, Fortschritt und Zeitempfindlichkeit, Fristerkennung, Nachbarsuche, Begründung, Eingabeprüfung), Lint, Typprüfung, Build.
+- Gegen die echte Datenbank, lokal und auf Vercel: neue Felder anlegen und ändern, Fortschritt 50 % senkt die Dringlichkeit wie in Kapitel 7.2, ungültige Werte (Fortschritt 55 %, unbekannte Stufe) ergeben `400`, Stufe „mehrere Wochen“ nach der dritten Migration.
+- Im Browser vom Team: „✨ Vorschlag“ (Laden des Modells, Frist aus dem Titel, Vorschläge), Fortschritt-Schieberegler, Begründung.
+
 ### Einschränkungen
 
 - Erster Vorschlag braucht einmalig ca. 150 MB Download (Modell und Laufzeit); auf langsamen Geräten einige Sekunden Rechenzeit.
