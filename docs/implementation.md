@@ -180,7 +180,7 @@ Die Einstellungen (5 Nachbarn, Gewicht hoch 4, Modell) wurden an genau diesen 28
 
 - 49 Unit-Tests (Priorisierung mit Aufwand, Fortschritt und Zeitempfindlichkeit, Fristerkennung, Nachbarsuche, Begründung, Eingabeprüfung), Lint, Typprüfung, Build.
 - Gegen die echte Datenbank, lokal und auf Vercel: neue Felder anlegen und ändern, Fortschritt 50 % senkt die Dringlichkeit wie in Kapitel 7.2, ungültige Werte (Fortschritt 55 %, unbekannte Stufe) ergeben `400`, Stufe „mehrere Wochen“ nach der dritten Migration.
-- Im Browser vom Team: „✨ Vorschlag“ (Laden des Modells, Frist aus dem Titel, Vorschläge), Fortschritt-Schieberegler, Begründung. Eigene Beispiele und die Auswertung auf der Konto-Seite: noch offen.
+- Im Browser vom Team: „✨ Vorschlag“ (Laden des Modells, Frist aus dem Titel, Vorschläge), Fortschritt-Schieberegler, Begründung. Eigene Beispiele (Vorschlag aus erledigter Aufgabe, Gegenprobe mit unähnlicher Aufgabe) und die Auswertung auf der Konto-Seite ebenfalls im Browser getestet.
 
 ### Einschränkungen
 
