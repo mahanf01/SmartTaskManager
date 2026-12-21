@@ -58,7 +58,7 @@ Erinnerungen, Anpinnen und Kategorien folgen nach dem MVP. Details siehe [docs/m
 
 ### Voraussetzungen
 
-- Node.js 20.9 oder neuer (mit npm)
+- Node.js 22.12 oder neuer (mit npm); die Tests laufen mit älteren Versionen nicht
 - Ein kostenloses Konto bei [Supabase](https://supabase.com)
 
 ### 1. Abhängigkeiten installieren
@@ -109,7 +109,7 @@ Die App läuft unter <http://localhost:3000>. Fehlen Umgebungsvariablen, nennt d
 
 | Befehl | Zweck |
 |---|---|
-| `npm test` | alle Tests (Vitest): 138 Unit-Tests, 50 Integrationstests für API und Datenbank; braucht keine Datenbank ([testing.md](docs/testing.md)) |
+| `npm test` | alle Tests (Vitest): 143 Unit-Tests, 12 Komponententests, 52 Integrationstests für API und Datenbank; braucht keine Datenbank ([testing.md](docs/testing.md)) |
 | `npm run test:coverage` | Tests mit Testabdeckung, HTML-Bericht in `coverage/` |
 | `npm run test:mutations` | Mutationstest: Finden die Tests absichtlich eingebaute Fehler? |
 | `npm run lint` | ESLint |

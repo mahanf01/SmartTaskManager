@@ -414,7 +414,7 @@ Die AI hat vorgeschlagen, die Frist nicht vom Modell erkennen zu lassen, sondern
 
 ## 1. Testfälle mit AI erzeugt
 
-Die AI hat Testfälle nach Äquivalenzklassen und Grenzwerten erzeugt und die erwarteten Werte aus requirements.md und api.md abgeleitet, nicht aus dem Code. Ergebnis: 139 neue Tests (49 → 188), davon 50 Integrationstests für API und Datenbank. Testabdeckung 44 % → 98 % der Anweisungen.
+Die AI hat Testfälle nach Äquivalenzklassen und Grenzwerten erzeugt und die erwarteten Werte aus requirements.md und api.md abgeleitet, nicht aus dem Code. Ergebnis: 158 neue Tests (49 → 207), davon 52 Integrationstests für API und Datenbank. Testabdeckung 44 % → 97 % der Anweisungen.
 
 ## 2. AI-Code-Review findet Fehler im AI-Code aus Phase 3
 
@@ -428,3 +428,8 @@ Der Review aus vier Blickwinkeln (Sicherheit, Korrektheit, Fehlerbehandlung, Dat
 
 **Lehre:** Ein grüner Test sagt nur etwas, wenn er bei falschem Code rot wird. Deshalb prüfen wir die Tests selbst mit `npm run test:mutations`.
 
+## 4. Auch der AI-Review selbst war unvollständig
+
+Der erste Review klang vollständig, hatte aber die React-Komponenten ausgelassen und Wartbarkeit und Duplikationen nicht geprüft. Aufgefallen ist das erst beim Vergleich mit der Aufgabenstellung. Der zweite Durchgang fand dort sechs weitere Fehler, z. B. dass ein alter Vorschlag im Formular stehen blieb und mitgespeichert worden wäre (R9). Ein Befund war wieder ein Fehlalarm (T6).
+
+**Lehre:** Bei einem AI-Review zählt nicht nur, was gefunden wurde, sondern auch, was gar nicht angeschaut wurde. Die Liste der geprüften Dateien und Fragen gehört deshalb zum Ergebnis.

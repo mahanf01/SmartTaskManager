@@ -6,10 +6,10 @@
 
 | | vorher (Ende Phase 3) | nachher (Phase 4) |
 |---|---|---|
-| Automatische Tests | 49 in 6 Dateien, nur Unit-Tests | **188 in 16 Dateien**: 138 Unit-Tests, 50 Integrationstests |
-| Testabdeckung (Anweisungen / Zweige) | 44,1 % / 39,3 % | **98,4 % / 95,8 %** |
-| Mutationstest (12 absichtlich eingebaute Fehler) | – | **11 von 11 echten Fehlern erkannt** (1 Mutation ändert das Verhalten nicht) |
-| Fehler im Code gefunden und behoben | – | **4** (R1–R4), je mit Test abgesichert |
+| Automatische Tests | 49 in 6 Dateien, nur Unit-Tests | **207 in 19 Dateien**: 143 Unit-Tests, 12 Komponententests, 52 Integrationstests |
+| Testabdeckung (Anweisungen / Zweige) | 44,1 % / 39,3 % | **97,3 % / 95,6 %** |
+| Mutationstest (16 absichtlich eingebaute Fehler) | – | **15 von 15 echten Fehlern erkannt** (1 Mutation ändert das Verhalten nicht) |
+| Fehler im Code gefunden und behoben | – | **10** (R1–R4, R9–R14), je mit Test abgesichert |
 | Automatische Prüfung bei jedem Push | nein | ja, GitHub Actions (`.github/workflows/tests.yml`) |
 
 Befehle:
@@ -18,7 +18,7 @@ Befehle:
 |---|---|
 | `npm test` | alle Unit- und Integrationstests (ca. 3 Sekunden, keine Datenbank und kein Internet nötig) |
 | `npm run test:coverage` | dasselbe mit Testabdeckung; Bericht im Terminal und als HTML in `coverage/index.html` |
-| `npm run test:mutations` | Mutationstest: baut 12 typische Fehler ein und prüft, ob die Tests sie finden (Kapitel 4) |
+| `npm run test:mutations` | Mutationstest: baut 16 typische Fehler ein und prüft, ob die Tests sie finden (Kapitel 4) |
 | `npm run lint`, `npm run typecheck` | Linter und TypeScript-Prüfung |
 | `npm run evaluate:ai` | Qualität der AI-Vorschläge messen (eigene Messung, siehe ai-usage.md, Phase 3b) |
 
@@ -30,7 +30,7 @@ Befehle:
 
 Wir testen dort am gründlichsten, wo ein Fehler am meisten schadet:
 
-1. **Fremde Daten:** Ein Nutzer darf nie Aufgaben eines anderen sehen oder ändern (NF4). Deshalb zwei Schutzschichten (RLS in der Datenbank und Filter `user_id` im Code), und beide werden **einzeln** getestet.
+1. **Fremde Daten:** Ein Nutzer darf nie Aufgaben eines anderen sehen oder ändern (Datenschutz, NF5). Deshalb zwei Schutzschichten (RLS in der Datenbank und Filter `user_id` im Code), und beide werden **einzeln** getestet.
 2. **Reihenfolge der Aufgaben:** Die Priorisierung ist der Kern der App (US5). Sie ist eine reine Funktion und wird mit den Beispielen aus requirements.md Kapitel 7 geprüft.
 3. **Eingaben und Fehler:** Jede Eingabe wird geprüft (Zod und Datenbank-Constraints). Fehler müssen im einheitlichen Format aus api.md zurückkommen, ohne interne Details.
 4. **Datumsrechnung:** Fristen, Zeitumstellung, Monats- und Jahresgrenzen, das lokale Datum des Browsers (ADR-003).
@@ -39,24 +39,49 @@ Wir testen dort am gründlichsten, wo ein Fehler am meisten schadet:
 
 | Ebene | Was wird geprüft | Werkzeug | Anzahl |
 |---|---|---|---|
-| **Unit-Tests** | einzelne Funktionen ohne Datenbank: Priorisierung, Datumsfunktionen, Fristerkennung im Titel, AI-Vorschläge (k-nächste Nachbarn), Schemas, HTTP-Hilfen, Auth-Service, Proxy, Fetch-Hilfe der Oberfläche | Vitest | 138 |
-| **Integrationstests API** | Route Handler → Guard → Schemas → Repository → Priorisierung → HTTP-Antwort, mit nachgebautem Supabase im Speicher | Vitest | 33 |
+| **Unit-Tests** | einzelne Funktionen ohne Datenbank: Priorisierung, Datumsfunktionen, Fristerkennung im Titel, AI-Vorschläge (k-nächste Nachbarn), Schemas, HTTP-Hilfen, Auth-Service, Proxy, Fetch-Hilfe der Oberfläche | Vitest | 143 |
+| **Komponententests** | Bedienlogik der Oberfläche: Formular mit Vorschlägen, Aufgabe in der Liste, Schieberegler, Löschen mit Bestätigung; API und AI-Modell ersetzt | Vitest + Testing Library + happy-dom | 12 |
+| **Integrationstests API** | Route Handler → Guard → Schemas → Repository → Priorisierung → HTTP-Antwort, mit nachgebautem Supabase im Speicher | Vitest | 35 |
 | **Integrationstest Datenbank** | alle Migrationen auf einem echten Postgres: Rechte, RLS, Constraints, `ON DELETE CASCADE` | Vitest + PGlite | 17 |
 | **Manuelle Tests** | Oberfläche im Browser, echte Supabase-Instanz (Demo-Ablauf aus mvp.md) | Checkliste in implementation.md, Kapitel 7 | – |
 | **AI-Qualität** | Wie gut passen die Vorschläge zu echten Bewertungen? | `npm run evaluate:ai` | – |
 
 ### Bewusst nicht automatisch getestet
 
-- **React-Komponenten und Seiten** (`*.tsx`): Die Logik dahinter (Fristerkennung, Begründung, Fetch-Hilfe, Einwilligung) liegt in eigenen Dateien und ist getestet. Die Darstellung selbst prüfen wir manuell.
-- **Web Worker mit dem AI-Modell** (`model.ts`, `worker.ts`): Das Modell ist ca. 118 MB groß und läuft nur im Browser. Die Berechnung danach (`neighbors.ts`) ist getestet, die Qualität misst `npm run evaluate:ai`.
+- **Aussehen der Oberfläche** (Farben, Abstände, Handy-Ansicht) und die einfachen Seiten (Login, Erledigt, Konto): prüfen wir manuell. Die Bedienlogik von Formular und Aufgabenliste ist automatisch getestet.
+- **Web Worker mit dem AI-Modell** (`worker.ts`): Das Modell ist ca. 118 MB groß und läuft nur im Browser. Die Verbindung zum Worker (`model.ts`) und die Berechnung danach (`neighbors.ts`) sind getestet, die Qualität misst `npm run evaluate:ai`.
 - **Ende-zu-Ende-Tests mit Playwright:** wären der nächste Schritt (siehe Kapitel 8). Sie brauchen eine eigene Supabase-Testinstanz mit Testkonten.
 
 ### Regeln
 
-- **Jeder behobene Fehler bekommt einen Test**, der ohne den Fix fehlschlägt. Das haben wir für R1–R4 nachgeprüft: Fix entfernt → Test rot, Fix wieder drin → Test grün.
+- **Jeder behobene Fehler bekommt einen Test**, der ohne den Fix fehlschlägt. Das haben wir für alle behobenen Fehler nachgeprüft: Fix entfernt → Test rot, Fix wieder drin → Test grün.
 - **Tests brauchen nichts von außen:** keine Zugangsdaten, keine laufende Datenbank, kein Internet. So laufen sie bei jedem im Team und in GitHub Actions gleich.
 - **Untergrenze für die Abdeckung** in `vitest.config.ts` (90 % Anweisungen, Zeilen und Funktionen, 85 % Zweige). Sinkt sie, schlägt `npm run test:coverage` fehl.
 - **Vor jedem Commit:** `npm test`, `npm run lint`, `npm run typecheck`. GitHub Actions macht das zusätzlich bei jedem Push, inklusive Build.
+
+### Von der Anforderung zum Test
+
+Akzeptanzkriterien der Must-Stories aus requirements.md und der Test, der sie prüft. „API“ = `tasks.integration.test.ts`, „Konto“ = `auth.integration.test.ts`, „MVP“ = `mvp.integration.test.ts`, „UI“ = `components.test.tsx`, „DB“ = `database.test.ts`.
+
+| Story | Akzeptanzkriterium | Geprüft durch |
+|---|---|---|
+| US1 | Registrieren und anmelden, danach sofort angemeldet | Konto: „legt ein Konto an und meldet sofort an“ |
+| US1 | Passwort mindestens 8 Zeichen | `auth/schemas.test.ts` (7/8/72/73 Zeichen); Konto: „prüft Passwortlänge und E-Mail“ |
+| US1 | Nach erneutem Login sind alle Aufgaben wieder da | MVP |
+| US2 | Nur der Titel ist Pflicht, leerer Titel wird abgelehnt | API: „legt eine Aufgabe mit Standardwerten an“, „meldet ungültige Eingaben pro Feld“, „erlaubt 200 Zeichen …“ |
+| US3 | Frist setzen und entfernen | API: „ändert nur übergebene Felder und kann die Frist entfernen“ |
+| US3 | Frist wird angezeigt, Überfälliges farblich markiert | UI: „zeigt die Frist und markiert nur überfällige Aufgaben“ |
+| US4 | Ganze Zahl 1–10, Standard 5 | `tasks/schemas.test.ts`; API: „… mit Standardwerten“; DB: Constraints |
+| US5 | Genau die Reihenfolge aus Kapitel 7 | `prioritize.test.ts`; API: „… in der Reihenfolge aus requirements.md, Kapitel 7“ |
+| US5 | Nach Änderungen sofort neu sortiert | MVP (Frist auf gestern); UI: Liste lädt nach dem Löschen neu |
+| US6 | Verschwindet, erscheint in „Erledigt“, rückgängig machen | API: „abhaken, in der erledigten Liste zeigen und rückgängig machen“ |
+| US7 | Titel, Frist und Wichtigkeit ändern | API: „ändert nur übergebene Felder …“; MVP |
+| US7 | Löschen erst nach Bestätigung | UI: „löscht erst nach der Bestätigung“ |
+| US11 | Passwort nötig, danach Konto und Aufgaben weg, kein Login mehr | Konto: „löscht mit falschem Passwort nichts …“, „löscht das eigene Konto mit allen Aufgaben …“; DB: Cascade |
+| NF3 | Passwörter gehasht | nicht getestet: erledigt Supabase Auth, die App speichert kein Passwort |
+| NF5 | Nur eigene Daten sichtbar | API: „Trennung zwischen Nutzern“, „zweite Schutzschicht“; DB: RLS |
+
+Nicht automatisch geprüft: NF1 (unter 10 Sekunden anlegen) und NF4 (Browser); beides manuell.
 
 ---
 
@@ -75,11 +100,19 @@ Wir testen dort am gründlichsten, wo ein Fehler am meisten schadet:
 | `src/lib/api-client.test.ts` | Fetch-Hilfe der Oberfläche: Weiterleitung zum Login nur bei abgelaufener Session |
 | `src/lib/explain.test.ts`, `small-helpers.test.ts`, `personal-examples.test.ts` | Begründung der Reihenfolge, Zahlenformat, lokales Datum, Einwilligung für die AI, Umgebungsvariablen |
 
+### Komponententests – `src/components/components.test.tsx` (12 Tests)
+
+Zeichnen die echten Komponenten in einem nachgebauten Browser (happy-dom) und bedienen sie wie ein Nutzer: tippen, klicken, Schieberegler mit Tastatur. Ersetzt sind nur die API und das AI-Modell. Dazu `src/modules/suggestions/model.test.ts` (Unit): Verbindung zum Web Worker, Ladefehler und neuer Versuch.
+
 ---
 
 ## 3. Integrationstests
 
-### Aufgaben-API – `src/app/api/tasks/tasks.integration.test.ts` (21 Tests)
+### Vollständiger MVP-Anwendungsfall – `src/app/api/mvp.integration.test.ts` (1 Test)
+
+Ein Durchlauf über alle Endpunkte nach dem Demo-Ablauf aus mvp.md: registrieren, Aufgaben anlegen, Reihenfolge prüfen, Frist auf gestern setzen (rückt nach oben), abhaken, abmelden (kein Zugriff mehr), wieder anmelden (alles noch da), löschen. Konto löschen prüft die Konto-API.
+
+### Aufgaben-API – `src/app/api/tasks/tasks.integration.test.ts` (22 Tests)
 
 Ruft die echten Route Handler auf. Ersetzt ist nur Supabase, durch einen Nachbau im Speicher (`src/test/fake-supabase.ts`). Er kann genau die Abfragen, die die App verwendet, und verhält sich wie die echte Datenbank mit RLS: Jeder sieht nur eigene Zeilen, Zeitstempel kommen als `+00:00`.
 
@@ -113,7 +146,9 @@ Gemessen mit `@vitest/coverage-v8` über alle `.ts`-Dateien in `src/` (ohne die 
 | | Anweisungen | Zweige | Funktionen | Zeilen |
 |---|---|---|---|---|
 | vorher | 44,1 % (215/488) | 39,3 % (119/303) | 46,1 % (59/128) | 44,0 % (177/402) |
-| nachher | **98,4 %** (490/498) | **95,8 %** (294/307) | **99,3 %** (133/134) | **99,8 %** (411/412) |
+| nachher | **97,3 %** (533/548) | **95,6 %** (303/317) | **96,0 %** (143/149) | **99,1 %** (451/455) |
+
+Die Messung enthält jetzt auch `model.ts` (Verbindung zum Web Worker), das vorher ausgenommen war. Ohne diese Datei waren es zwischendurch 98,4 %: Ein ehrlicherer Messbereich ist mehr wert als eine höhere Zahl. Die `.tsx`-Dateien zählen weiterhin nicht mit.
 
 Vorher waren nur die reinen Funktionen getestet. Die gesamte API (Route Handler, Repository, Auth, Proxy) hatte 0 %.
 
@@ -123,7 +158,7 @@ Nicht abgedeckt sind nur noch einzelne Zweige, z. B. ein Benutzer ohne E-Mail-Ad
 
 ### Mutationstest: finden die Tests echte Fehler?
 
-Hohe Abdeckung heißt nur, dass Code ausgeführt wurde, nicht, dass ein Fehler auffällt. Deshalb haben wir 12 typische Fehler absichtlich eingebaut und jeweils alle Tests laufen lassen. Das Skript `scripts/mutation-check.mjs` macht das automatisch und stellt jede Datei danach wieder her (`npm run test:mutations`, ca. 1 Minute):
+Hohe Abdeckung heißt nur, dass Code ausgeführt wurde, nicht, dass ein Fehler auffällt. Deshalb haben wir 16 typische Fehler absichtlich eingebaut und jeweils alle Tests laufen lassen. Das Skript `scripts/mutation-check.mjs` macht das automatisch und stellt jede Datei danach wieder her (`npm run test:mutations`, ca. 1 Minute):
 
 | | Eingebauter Fehler | Ergebnis |
 |---|---|---|
@@ -132,18 +167,22 @@ Hohe Abdeckung heißt nur, dass Code ausgeführt wurde, nicht, dass ein Fehler a
 | M3 | Content-Type-Prüfung (CSRF-Schutz) entfernt | erkannt (6) |
 | M4 | `Cache-Control: no-store` entfernt | erkannt (2) |
 | M5 | Cookies nicht mehr `HttpOnly` | erkannt (1) |
-| M6 | Abhaken setzt kein Datum | erkannt (2) |
+| M6 | Abhaken setzt kein Datum | erkannt (3) |
 | M7 | RLS in der Migration ausgeschaltet | erkannt (4) |
 | M8 | Filter `user_id` im Repository entfernt | erst **nicht erkannt**, siehe Kapitel 6 (T2, T3); nach dem neuen Test erkannt, in allen vier Abfragen |
 | M9 | Erledigte Liste falsch herum sortiert | erkannt (1) |
 | M10 | Passwortprüfung beim Konto löschen übersprungen | erkannt (1) |
 | M11 | Constraint für die Wichtigkeit in der Datenbank entfernt | erkannt (2) |
 | M12 | Fix R2 rückgängig gemacht | erkannt (1) |
+| M13 | Titel in der API bis 2000 statt 200 Zeichen | erst **nicht erkannt**: Nur die Datenbank war getestet, die API hätte mit `500` statt `400` geantwortet. Nach dem neuen Test erkannt (1) |
+| M14 | Fix R9 rückgängig gemacht | erkannt (1) |
+| M15 | Selbst geänderte Felder werden vom Vorschlag überschrieben | erkannt (1) |
+| M16 | Fix R14 rückgängig gemacht | erkannt (2) |
 
 ### Weitere Prüfungen
 
 - **ESLint und TypeScript:** 0 Fehler, 0 Warnungen.
-- **`npm audit`:** 0 bekannte Schwachstellen, auch nach den neuen Paketen. Neue Pakete nur in Versionen, die mindestens zwei Wochen alt sind (wie in Phase 3): `@vitest/coverage-v8` 5.1.1, `@electric-sql/pglite` 0.6.1.
+- **`npm audit`:** 0 bekannte Schwachstellen, auch nach den neuen Paketen. Neue Pakete nur in Versionen, die mindestens zwei Wochen alt sind (wie in Phase 3): `@vitest/coverage-v8` 5.1.1, `@electric-sql/pglite` 0.6.1, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `happy-dom` 21.0.4.
 - **Build:** `npm run build` läuft durch.
 
 ---
@@ -188,6 +227,13 @@ AI-Ergebnisse sind nicht automatisch richtig, weder der Code aus Phase 3 noch di
 | T3 | Unvollständig: Der neue Test aus T2 legte zuerst nur eine **erledigte** Aufgabe an. Die offene Liste war dadurch immer leer, auch ohne Filter. | Mutationstest M8 für jede Abfrage einzeln | zusätzlich eine offene Aufgabe angelegt |
 | T4 | Fehlalarm im Review: „bis Ende des Monats“ behält den ganzen Text als Titel. Die AI hielt das zuerst für einen Fehler. Es ist Absicht: Ohne die Angabe wäre der Titel leer. | Nachlesen im Code und im vorhandenen Test | kein Fix nötig |
 
+### Im Review aus Phase 4 (AI-generiert)
+
+| | Problem | Wie gefunden | Korrektur |
+|---|---|---|---|
+| T5 | Unvollständig: Der erste Review ließ die React-Komponenten aus und prüfte „Wartbarkeit“ und „Duplikationen“ nicht, obwohl die Aufgabenstellung beides verlangt. In diesem Teil steckten sechs weitere Fehler. | Vergleich des Berichts mit der Aufgabenstellung | zweiter Durchgang, R9–R20 |
+| T6 | Fehlalarm im zweiten Durchgang: Die App stürzt ab, wenn der Browser `localStorage` sperrt. Stimmt im Code, ist aber nicht erreichbar: Wer das sperrt, sperrt auch Cookies und kommt gar nicht über das Login hinaus. | Ablauf aus Nutzersicht durchdacht | kein Fix nötig |
+
 **Lehre:** Ein grüner Test beweist wenig, wenn er auch bei falschem Code grün wäre. Erst der Mutationstest hat T2 und T3 gezeigt. Die betroffenen Zeilen waren da schon von Tests ausgeführt, die Abdeckung hat also nichts angezeigt.
 
 ---
@@ -196,7 +242,7 @@ AI-Ergebnisse sind nicht automatisch richtig, weder der Code aus Phase 3 noch di
 
 ### Vorgehen
 
-Claude Code hat den gesamten Code außer den React-Komponenten gelesen (Route Handler, Module, Proxy, Migrationen, Hilfsfunktionen) und ihn nacheinander aus vier Blickwinkeln geprüft. Eine Checkliste pro Blickwinkel:
+**Zwei Durchgänge.** Im ersten hat Claude Code den gesamten Code außer den React-Komponenten gelesen (Route Handler, Module, Proxy, Migrationen, Hilfsfunktionen) und ihn nacheinander aus vier Blickwinkeln geprüft. Eine Checkliste pro Blickwinkel:
 
 | Blickwinkel | Fragen |
 |---|---|
@@ -204,6 +250,13 @@ Claude Code hat den gesamten Code außer den React-Komponenten gelesen (Route Ha
 | **Korrektheit** | Stimmt der Code mit requirements.md, api.md und data-model.md überein? Prüfen API und Datenbank dieselben Regeln? |
 | **Fehlerbehandlung** | Antwortet jeder Endpunkt auch bei Ausnahmen im Fehlerformat aus api.md? |
 | **Datum und Text** | Zeitzonen, Monats- und Jahresgrenzen, deutsche Formulierungen in Aufgabentiteln |
+
+Der zweite Durchgang hat die Lücken geschlossen: React-Komponenten, Hooks und die Verbindung zum Web Worker, mit zwei weiteren Blickwinkeln:
+
+| Blickwinkel | Fragen |
+|---|---|
+| **Bedienlogik** | Was sieht der Nutzer, wenn das Speichern fehlschlägt? Bleiben veraltete Werte stehen? Geht alles auch mit der Tastatur? |
+| **Wartbarkeit und Komplexität** | Gibt es dieselbe Regel oder Konstante an zwei Stellen? Welche Datei macht zu viel? |
 
 **Regel:** Jeder Befund wurde **vor** einer Änderung mit einem kleinen Test oder Versuch bestätigt. Vermutungen allein führten zu keinem Fix (siehe T4).
 
@@ -220,6 +273,30 @@ Claude Code hat den gesamten Code außer den React-Komponenten gelesen (Route Ha
 | R7 | Ein Titel nur aus unsichtbaren Zeichen (z. B. Zero-Width-Space) ist erlaubt. Die Länge zählt Emojis doppelt (UTF-16), die Datenbank einfach. | niedrig | offen: Die API ist dadurch nur strenger als die Datenbank, nie lockerer. |
 | R8 | Logout beendet **alle** Sessions des Nutzers auf allen Geräten (Supabase-Standard `scope: "global"`) | Hinweis | Entscheidung fürs Team: Ist das gewünscht? Sonst `signOut({ scope: "local" })`. |
 
+**Zweiter Durchgang: Oberfläche**
+
+| | Befund und Ursache | Schwere | Status |
+|---|---|---|---|
+| R9 | Tippt man „Bachelorarbeit“ und dann etwas ohne Vorschlag, blieben Wichtigkeit 10 und „mehrere Wochen“ stehen und wären gespeichert worden. Ursache: Ohne Vorschlag wurde nur der Hinweis gelöscht, nicht die Werte. | mittel | **behoben** in `TaskForm.tsx` |
+| R10 | Schlägt das Abhaken fehl (z. B. kein Netz), blieb das Häkchen gesetzt, obwohl die Aufgabe offen ist. Ursache: Das Kästchen hatte einen eigenen Zustand, unabhängig von den Daten. | mittel | **behoben** in `TaskItem.tsx` |
+| R11 | Schieberegler verlor nach jedem Tastendruck den Fokus, mit der Tastatur war nur ein Schritt möglich. Ursache: `key={task.progress}` erzeugte das Element nach dem Speichern neu. | mittel | **behoben** in `ProgressSlider.tsx` |
+| R12 | Fortschritt wurde doppelt gespeichert (beim Loslassen und beim Verlassen). Nach einem Fehler zeigte der Regler den nicht gespeicherten Wert. | niedrig | **behoben** in `ProgressSlider.tsx` |
+| R13 | Startet der Web Worker nicht, blieb der Schalter für immer bei „lädt … 0 %“. Ursache: kein `onerror`, die wartenden Anfragen bekamen nie eine Antwort. | niedrig | **behoben** in `model.ts` |
+| R14 | Widersprüchliche Begründung, z. B. „noch 14 Tage Arbeit: wird knapp · kann noch warten“. Ursache: „kann noch warten“ hing nur an der Zeitempfindlichkeit, nicht an der Dringlichkeit. | mittel | **behoben** in `explain.ts` |
+
+Alle sechs Tests waren vor dem Fix rot. Zusätzlich im echten Chrome geprüft (R9 bis R11), mit echtem AI-Modell und einem lokalen Ersatz für Supabase.
+
+**Zweiter Durchgang: Wartbarkeit, Komplexität, Duplikationen**
+
+| | Befund | Status |
+|---|---|---|
+| R15 | Das Alter einer Aufgabe wurde in `explain.ts` und `prioritize.ts` getrennt berechnet: Begründung und Reihenfolge hätten auseinanderlaufen können. | **behoben**: beide nutzen `daysBetween()` |
+| R16 | Standardwerte im Formular (5, „normal“) und der Name des AI-Modells standen je an zwei Stellen. | **behoben**: je eine Konstante |
+| R17 | `TaskForm.tsx` macht drei Dinge: Formular, Fristerkennung, AI-Vorschläge (ca. 300 Zeilen). | offen: Die Vorschläge könnten in einen eigenen Hook. Kein Fehler, und das Verhalten ist jetzt durch Tests abgesichert. |
+| R18 | Die rote Fehlermeldung steht viermal, die Rückfrage beim Löschen zweimal fast gleich im Code. | offen, bewusst: wenige Zeilen ohne Logik |
+| R19 | Schlägt das Abmelden fehl, erscheint keine Meldung. Die Session bleibt aktiv, der Nutzer landet wieder in der Liste. | offen, niedrig |
+| R20 | Supabase liefert standardmäßig höchstens 1000 Zeilen pro Abfrage. Wer mehr offene Aufgaben hat, sieht nicht alle. | offen, für diese App unrealistisch; nicht nachgestellt |
+
 ### Ohne Befund geprüft
 
 - Nutzer-ID kommt überall aus der Session (`getUser()`, geprüft beim Auth-Server), nie aus dem Request. Schemas sind `strict`.
@@ -235,4 +312,4 @@ Claude Code hat den gesamten Code außer den React-Komponenten gelesen (Route Ha
 
 - **Ende-zu-Ende-Tests mit Playwright** für den Demo-Ablauf aus mvp.md. Voraussetzung: ein eigenes Supabase-Testprojekt mit Testkonten.
 - **Unabhängiges Testset für die AI-Vorschläge** (ca. 100 Aufgaben, die das Team selbst bewertet), wie in ai-usage.md Phase 3b geplant. Ist noch nicht umgesetzt; die bisherigen Werte sind deshalb eher optimistisch.
-- R5–R8 aus dem Review (siehe oben).
+- R5–R8 und R17–R20 aus dem Review (siehe oben).

@@ -94,6 +94,7 @@ Bewusst wenige Pakete. Alle Versionen sind in `package.json` exakt festgelegt un
 | `tailwindcss` (dev) | Gestaltung |
 | `vitest` (dev) | Unit- und Integrationstests |
 | `@vitest/coverage-v8` (dev) | Testabdeckung (Phase 4) |
+| `@testing-library/react`, `@testing-library/dom`, `happy-dom` (dev) | Komponententests (Phase 4) |
 | `@electric-sql/pglite` (dev) | Postgres in Node für den Datenbank-Test (Phase 4) |
 | `eslint`, `eslint-config-next`, `typescript` (dev) | Codequalität |
 
