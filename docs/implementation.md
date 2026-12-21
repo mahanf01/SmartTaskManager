@@ -47,6 +47,8 @@ src/
     account/                 Konto löschen (einzige Stelle mit Secret Key)
   proxy.ts                   Token-Erneuerung und Weiterleitung für Seiten
 supabase/migrations/         SQL-Migrationen (Tabelle tasks mit RLS, Erweiterung)
+supabase/config.jsonc        Einstellungen der lokalen Datenbank (Docker)
+supabase/seed.sql            Demo-Konto mit Beispielaufgaben, nur lokal
 scripts/                     Auswertung der AI-Vorschläge
 ```
 
@@ -97,6 +99,7 @@ Bewusst wenige Pakete. Alle Versionen sind in `package.json` exakt festgelegt un
 | `@testing-library/react`, `@testing-library/dom`, `happy-dom` (dev) | Komponententests (Phase 4) |
 | `@electric-sql/pglite` (dev) | Postgres in Node für den Datenbank-Test (Phase 4) |
 | `eslint`, `eslint-config-next`, `typescript` (dev) | Codequalität |
+| `supabase` (dev) | Supabase-CLI: startet die Datenbank lokal in Docker |
 
 ## 7. Prüfung und Deployment
 
@@ -118,6 +121,8 @@ Bewusst wenige Pakete. Alle Versionen sind in `package.json` exakt festgelegt un
 | Oberfläche: Demo-Ablauf aus mvp.md im Browser | vom Team durchgeklickt, funktioniert |
 
 Die systematischen Tests aus Phase 4 stehen in [testing.md](testing.md).
+
+**Lokal:** `npm run db:start` startet Supabase mit der CLI in Docker. Migrationen und Demo-Daten (`supabase/seed.sql`) werden dabei automatisch eingespielt, die Einstellungen wie in der Cloud (keine E-Mail-Bestätigung, Passwort mindestens 8 Zeichen) stehen in `supabase/config.jsonc`. Dienste, die die App nicht braucht (Storage, Realtime, E-Mail, Edge Functions, Logs), sind ausgeschaltet. So läuft die App ohne Cloud-Konto (README, Setup).
 
 **Deployment:** <https://smarttaskmanager-amber.vercel.app>, Vercel Hobby, Region `fra1`. Die drei Umgebungsvariablen sind in Vercel hinterlegt, der Secret Key als „sensitive“ (im Dashboard nicht mehr lesbar).
 

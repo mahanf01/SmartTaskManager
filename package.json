@@ -11,7 +11,11 @@
     "typecheck": "next typegen && tsc --noEmit",
     "evaluate:ai": "node scripts/evaluate-suggestions.mts",
     "test:coverage": "vitest run --coverage",
-    "test:mutations": "node scripts/mutation-check.mjs"
+    "test:mutations": "node scripts/mutation-check.mjs",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:env": "supabase status -o env --override-name api.url=SUPABASE_URL --override-name auth.publishable_key=SUPABASE_PUBLISHABLE_KEY --override-name auth.secret_key=SUPABASE_SECRET_KEY"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
@@ -34,6 +38,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "happy-dom": "21.0.4",
+    "supabase": "3.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "5.1.1"
