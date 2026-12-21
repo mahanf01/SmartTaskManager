@@ -1,6 +1,6 @@
 -- Demo-Daten nur für die lokale Datenbank (npx supabase start / db reset).
 -- Wird nie in der Cloud ausgeführt. Login: demo@example.com / demo1234
--- Fristen sind relativ zum heutigen Tag, damit die Beispiele nie veralten.
+-- Fristen sind relativ zum Tag, an dem der Seed läuft (erster Start oder npm run db:reset).
 
 do $$
 declare

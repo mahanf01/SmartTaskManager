@@ -61,6 +61,9 @@ Die App läuft komplett lokal: Next.js auf deinem Rechner, die Datenbank (Supaba
 
 - Node.js 22.12 oder neuer (mit npm); die Tests laufen mit älteren Versionen nicht
 - Docker, gestartet: unter Windows und macOS [Docker Desktop](https://www.docker.com/products/docker-desktop/), unter Linux Docker Engine
+- Freie Ports 3000 (App) und 54321–54323 (Datenbank, Studio)
+
+Getestet unter Linux. macOS und Windows sollten mit Docker Desktop genauso funktionieren, wurden aber nicht ausprobiert.
 
 ### 1. Abhängigkeiten installieren
 
@@ -81,7 +84,7 @@ npm run db:start
 Beim ersten Mal lädt Docker die Images von Supabase, das dauert einige Minuten. Danach passiert automatisch:
 
 - die Migrationen aus [`supabase/migrations/`](supabase/migrations/) legen die Tabelle mit allen Zugriffsregeln an
-- [`supabase/seed.sql`](supabase/seed.sql) legt ein Demo-Konto mit 19 Beispielaufgaben an
+- [`supabase/seed.sql`](supabase/seed.sql) legt ein Demo-Konto mit 19 Beispielaufgaben an. Ihre Fristen gelten ab dem ersten Start; `npm run db:reset` setzt sie auf heute zurück
 - die Einstellungen aus [`supabase/config.jsonc`](supabase/config.jsonc) gelten: keine E-Mail-Bestätigung, Passwort mindestens 8 Zeichen
 
 ### 3. Zugangsdaten eintragen
