@@ -29,6 +29,13 @@ const MUTATIONS = [
     "check (importance between 1 and 10)", ""],
   ["M12 Fix R2 rückgängig (Tageszeit nach Wochentag)", "src/modules/suggestions/parse-due-date.ts",
     "WEEKDAY}${DAYTIME}`, (m, today) =>\n    nextWeekday", "WEEKDAY}`, (m, today) =>\n    nextWeekday"],
+  ["M13 Titel in der API bis 2000 statt 200 Zeichen", "src/modules/tasks/schemas.ts", ".max(200,", ".max(2000,"],
+  ["M14 Fix R9 rückgängig (alte Vorschläge bleiben stehen)", "src/components/TaskForm.tsx",
+    "if (active) onSuggestion(suggestion);", "if (active && suggestion) onSuggestion(suggestion);"],
+  ["M15 Selbst geänderte Felder werden überschrieben", "src/components/TaskForm.tsx",
+    "AI_FIELDS.filter((field) => !touched.current.has(field))", "AI_FIELDS.filter(() => true)"],
+  ["M16 Fix R14 rückgängig („kann noch warten“ trotz knapper Zeit)", "src/lib/explain.ts",
+    "task.dueDate && task.urgency === 1", "task.dueDate"],
 ];
 
 let missed = 0;
