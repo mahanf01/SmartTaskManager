@@ -1,0 +1,26 @@
+# Prüft jeden Push und jeden Pull Request: Linter, Typen, alle Tests mit Abdeckung, Build.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      # Der Build braucht nur gültig aussehende Werte, er verbindet sich nicht mit Supabase
+      - run: npm run build
+        env:
+          SUPABASE_URL: http://localhost:54321
+          SUPABASE_PUBLISHABLE_KEY: build-only
+          SUPABASE_SECRET_KEY: build-only

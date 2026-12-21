@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { toPersonalExamples } from "./personal-examples";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { loadPersonalExamples, toPersonalExamples } from "./personal-examples";
 import type { TaskDto } from "./task-types";
 
 const done = (title: string, effort: TaskDto["effort"], importance = 5): TaskDto => ({
@@ -22,5 +22,19 @@ describe("toPersonalExamples", () => {
       done("küche putzen ", "half_day", 3),
     ]);
     expect(result).toEqual([{ text: "Küche putzen", importance: 6, effort: "small", timeSensitivity: "normal" }]);
+  });
+});
+
+describe("loadPersonalExamples", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lädt die erledigten Aufgaben und hört nach 200 Beispielen auf", async () => {
+    const tasks = Array.from({ length: 250 }, (_, i) => done(`Aufgabe ${i}`, "small"));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ tasks })));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await loadPersonalExamples();
+    expect(fetchMock).toHaveBeenCalledWith("/api/tasks?status=done", expect.anything());
+    expect(result).toHaveLength(200);
+    expect(result[0].text).toBe("Aufgabe 0");
   });
 });

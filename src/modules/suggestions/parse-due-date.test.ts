@@ -62,3 +62,45 @@ describe("parseDueDate", () => {
     expect(parseDueDate("morgen", TODAY)).toEqual({ title: "morgen", dueDate: "2026-12-08" });
   });
 });
+
+// Phase 4: Testfälle von der AI erzeugt (Äquivalenzklassen und Grenzwerte). Jede Erwartung ist am
+// Kalender nachgerechnet. Die ersten beiden Tests haben Fehler im Code gefunden (docs/testing.md, R2 und R3).
+describe("parseDueDate – Tageszeit und nächste Woche", () => {
+  it("Wochentag mit Tageszeit meint den Wochentag, nicht morgen (R2)", () => {
+    expect(parseDueDate("Arzt am Montag morgen", TODAY)).toEqual({ title: "Arzt", dueDate: "2026-12-14" });
+    expect(parseDueDate("Freitagabend Party", TODAY)).toEqual({ title: "Party", dueDate: "2026-12-11" });
+  });
+
+  it("„nächste Woche Freitag“ meint den Freitag der nächsten Kalenderwoche (R3)", () => {
+    expect(parseDueDate("nächste Woche Freitag Abgabe", TODAY)).toEqual({ title: "Abgabe", dueDate: "2026-12-18" });
+    expect(parseDueDate("Abgabe Freitag nächste Woche", TODAY)).toEqual({ title: "Abgabe", dueDate: "2026-12-18" });
+    expect(due("Meeting kommende Woche am Montag")).toBe("2026-12-14");
+    // am Samstag: die nächste Woche beginnt übermorgen
+    expect(due("nächste Woche Freitag", "2026-12-12")).toBe("2026-12-18");
+    expect(due("nächste Woche Sonntag", "2026-12-12")).toBe("2026-12-20");
+  });
+
+  it("„morgen“ allein bleibt morgen", () => {
+    expect(due("Folien morgen früh")).toBe("2026-12-08");
+  });
+});
+
+describe("parseDueDate – Grenzfälle", () => {
+  it("rechnet über Monats- und Jahresgrenzen", () => {
+    expect(due("in 2 Wochen", "2026-12-28")).toBe("2027-01-11");
+    expect(due("in einem Monat", "2027-03-31")).toBe("2027-04-30");
+    expect(due("in zehn Tagen")).toBe("2026-12-17");
+    expect(due("bis 31.12.", "2026-12-31")).toBe("2026-12-31"); // heute zählt bei Datumsangaben
+  });
+
+  it("findet den nächsten 29. Februar", () => {
+    expect(due("Geburtstag 29.02.", "2027-03-01")).toBe("2028-02-29");
+    expect(due("Ende des Monats", "2028-02-10")).toBe("2028-02-29");
+  });
+
+  it("ignoriert Groß- und Kleinschreibung, aber keine Wortteile", () => {
+    expect(due("STEUER BIS FREITAG")).toBe("2026-12-11");
+    expect(due("Montagsmeeting vorbereiten")).toBeNull();
+    expect(due("Silvester Party")).toBe("2026-12-31");
+  });
+});

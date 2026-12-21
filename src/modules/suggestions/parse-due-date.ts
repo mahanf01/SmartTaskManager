@@ -22,6 +22,10 @@ const END = "(?![\\p{L}\\d])";
 // Typische Wörter vor einer Frist; werden mit entfernt
 const PREFIX = "(?:(?:bis\\s+(?:spätestens|zum|zur|am)|bis|spätestens|am|zum|fällig)\\s+)?";
 
+const WEEKDAY = `(${WEEKDAYS.join("|")})`;
+// Tageszeit nach dem Wochentag gehört dazu: „Montag morgen“, „Freitagabend“
+const DAYTIME = "(?:\\s*(?:morgen|früh|vormittag|mittag|nachmittag|abend))?";
+
 type Rule = { pattern: RegExp; resolve: (match: RegExpExecArray, today: string) => string | null };
 
 function rule(body: string, resolve: Rule["resolve"]): Rule {
@@ -32,6 +36,13 @@ function nextWeekday(today: string, weekday: number): string {
   // Heute zählt nicht: „bis Freitag“ an einem Freitag meint den nächsten Freitag
   const diff = (weekday - weekdayOf(today) + 7) % 7 || 7;
   return addDays(today, diff);
+}
+
+/** Wochentag in der nächsten Kalenderwoche (Montag bis Sonntag), z. B. „nächste Woche Freitag“. */
+function weekdayNextWeek(today: string, weekday: number): string {
+  const isoToday = weekdayOf(today) || 7; // Montag = 1, Sonntag = 7
+  const isoTarget = weekday || 7;
+  return addDays(today, 8 - isoToday + isoTarget - 1);
 }
 
 function addMonths(today: string, months: number): string | null {
@@ -72,6 +83,17 @@ const RULES: Rule[] = [
     if (date && daysBetween(today, date) >= 0) return date;
     return makeDate(thisYear + 1, month, day);
   }),
+  // Wochentage vor „morgen“: „Montag morgen“ meint Montag, nicht morgen (docs/testing.md, Review R2).
+  // Auch „nächste Woche Freitag“ meint den Freitag der nächsten Woche (Review R3).
+  rule(`(?:nächste|kommende)\\s+woche\\s+(?:am\\s+)?${WEEKDAY}${DAYTIME}`, (m, today) =>
+    weekdayNextWeek(today, WEEKDAYS.indexOf(m[1].toLowerCase())),
+  ),
+  rule(`${WEEKDAY}${DAYTIME}\\s+(?:nächste|kommende)\\s+woche`, (m, today) =>
+    weekdayNextWeek(today, WEEKDAYS.indexOf(m[1].toLowerCase())),
+  ),
+  rule(`(?:nächste[nr]?\\s+|kommende[nr]?\\s+|diese[nr]?\\s+)?${WEEKDAY}${DAYTIME}`, (m, today) =>
+    nextWeekday(today, WEEKDAYS.indexOf(m[1].toLowerCase())),
+  ),
   rule("übermorgen", (_, today) => addDays(today, 2)),
   rule("morgen", (_, today) => addDays(today, 1)),
   rule("heute", (_, today) => today),
@@ -83,9 +105,6 @@ const RULES: Rule[] = [
       if (unit.startsWith("monat")) return addMonths(today, n);
       return addDays(today, unit.startsWith("woche") ? n * 7 : n);
     },
-  ),
-  rule("(?:nächste[nr]?\\s+|kommende[nr]?\\s+|diese[nr]?\\s+)?(" + WEEKDAYS.join("|") + ")", (m, today) =>
-    nextWeekday(today, WEEKDAYS.indexOf(m[1].toLowerCase())),
   ),
   rule("(?:nächste|kommende)\\s+woche", (_, today) => addDays(today, 7)),
   rule("(?:monatsende|ende\\s+des\\s+monats|ende\\s+diese[ns]\\s+monats)", (_, today) => endOfMonth(today)),

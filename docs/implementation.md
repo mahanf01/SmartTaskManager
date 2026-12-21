@@ -79,7 +79,7 @@ Beispiel `GET /api/tasks?status=open&today=2026-12-07`:
 | „Middleware“ erneuert Token vor jeder Anfrage | Datei heißt `proxy.ts` und läuft nur vor Seiten, nicht vor `/api` | Next.js 16 hat Middleware in Proxy umbenannt. Die Route Handlers erneuern das Token selbst; so fragt jeder API-Aufruf den Auth-Server nur einmal statt zweimal (NF2). |
 | Cookies mit `secure: true` | `secure` nur in Produktion | Sonst funktioniert das Login lokal über `http://localhost` nicht in allen Browsern. Auf Vercel läuft die App immer über HTTPS. |
 | Schlüsselnamen „anon“ und „service_role“ | „Publishable Key“ und „Secret Key“ | Neue Supabase-Projekte verwenden diese Namen; die alten Schlüssel funktionieren genauso. |
-| Playwright für Ende-zu-Ende-Tests (optional) | noch nicht | Tests werden in Phase 4 systematisch ergänzt. |
+| Playwright für Ende-zu-Ende-Tests (optional) | noch nicht | In Phase 4 kamen stattdessen Integrationstests für API und Datenbank dazu ([testing.md](testing.md)); E2E-Tests sind dort als offener Punkt notiert. |
 
 ## 6. Abhängigkeiten
 
@@ -92,7 +92,10 @@ Bewusst wenige Pakete. Alle Versionen sind in `package.json` exakt festgelegt un
 | `zod` | Eingabeprüfung |
 | `@huggingface/transformers` | AI-Modell im Browser für Vorschläge (Erweiterung, ADR-005) |
 | `tailwindcss` (dev) | Gestaltung |
-| `vitest` (dev) | Unit-Tests |
+| `vitest` (dev) | Unit- und Integrationstests |
+| `@vitest/coverage-v8` (dev) | Testabdeckung (Phase 4) |
+| `@testing-library/react`, `@testing-library/dom`, `happy-dom` (dev) | Komponententests (Phase 4) |
+| `@electric-sql/pglite` (dev) | Postgres in Node für den Datenbank-Test (Phase 4) |
 | `eslint`, `eslint-config-next`, `typescript` (dev) | Codequalität |
 
 ## 7. Prüfung und Deployment
@@ -114,7 +117,7 @@ Bewusst wenige Pakete. Alle Versionen sind in `package.json` exakt festgelegt un
 | Session-Cookie | `HttpOnly`, auf Vercel zusätzlich `Secure` |
 | Oberfläche: Demo-Ablauf aus mvp.md im Browser | vom Team durchgeklickt, funktioniert |
 
-Systematische Tests folgen in Phase 4.
+Die systematischen Tests aus Phase 4 stehen in [testing.md](testing.md).
 
 **Deployment:** <https://smarttaskmanager-amber.vercel.app>, Vercel Hobby, Region `fra1`. Die drei Umgebungsvariablen sind in Vercel hinterlegt, der Secret Key als „sensitive“ (im Dashboard nicht mehr lesbar).
 
@@ -136,7 +139,7 @@ Umgesetzt im Anschluss an Phase 3 auf dem Branch `smart-priority` (US13–US16, 
 | Aufwand, Fortschritt, Zeitempfindlichkeit | drei neue Spalten (zweite Migration), Felder in API und Formular |
 | Dringlichkeit mit Puffer | `urgencyOf()` in `prioritization`: Puffer = Tage bis zur Frist − Restaufwand, Kurve je Zeitempfindlichkeit. Rechnet mit ganzen Zahlen (Hundertstel-Tage), damit .5 sicher aufgerundet wird. |
 | Fortschritt | Schieberegler 0–100 % in Zehnerschritten; gespeichert beim Loslassen. Nur sichtbar bei Aufwand ab „halber Tag“, weil er sonst nichts ändert. |
-| Frist aus dem Titel | `parseDueDate()`: Regeln für heute/morgen/übermorgen, Wochentage, `31.12.`, `in 3 Tagen/Wochen/Monaten`, nächste Woche, Monats- und Jahresende. Entfernt die Angabe samt „bis“ aus dem Titel. |
+| Frist aus dem Titel | `parseDueDate()`: Regeln für heute/morgen/übermorgen, Wochentage (auch „Montag morgen“, „nächste Woche Freitag“, seit Phase 4), `31.12.`, `in 3 Tagen/Wochen/Monaten`, nächste Woche, Monats- und Jahresende. Entfernt die Angabe samt „bis“ aus dem Titel. |
 | AI-Vorschlag | `suggestions/model.ts`: Embedding-Modell im Browser, Vorschlag aus den 5 ähnlichsten Beispielaufgaben (`neighbors.ts`) |
 | Begründung | `explain()`: z. B. „Frist in 5 Tagen, noch 1,5 Tage Arbeit: 3,5 Tage Puffer · Wichtigkeit 8“ |
 

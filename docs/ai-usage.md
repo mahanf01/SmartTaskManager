@@ -1,13 +1,13 @@
 # AI-Einsatz und Reflexion – SmartTaskManager
 
-Dieses Dokument beschreibt, wie AI in Phase 1 (Anforderungsanalyse), Phase 2 (Architektur & Design) und Phase 3 (Implementierung) eingesetzt wurde und was wir daraus gelernt haben.
+Dieses Dokument beschreibt, wie AI in Phase 1 (Anforderungsanalyse), Phase 2 (Architektur & Design), Phase 3 (Implementierung) und Phase 4 (Testen und Qualität) eingesetzt wurde und was wir daraus gelernt haben.
 
 ## Eingesetzte Tools
 
 | Tool | Zweck |
 |---|---|
 | Claude (Chat) | Ideen sammeln, User Stories formulieren, Anforderungen auf Widersprüche prüfen |
-| Claude Code | Phase 1: Aufbereitung der Ergebnisse als Markdown-Dokumentation (README, requirements, mvp, ai-usage), Review gegen die Aufgabenstellung. Phase 2: Architekturvarianten, Entwürfe für architecture, data-model, api, hosting und ADRs, Recherche mit Websuche, Review durch mehrere unabhängige AI-Prüfer. Phase 3: Code in kleinen Schritten generieren, Fehler analysieren, Refactoring |
+| Claude Code | Phase 1: Aufbereitung der Ergebnisse als Markdown-Dokumentation (README, requirements, mvp, ai-usage), Review gegen die Aufgabenstellung. Phase 2: Architekturvarianten, Entwürfe für architecture, data-model, api, hosting und ADRs, Recherche mit Websuche, Review durch mehrere unabhängige AI-Prüfer. Phase 3: Code in kleinen Schritten generieren, Fehler analysieren, Refactoring. Phase 4: Testfälle erzeugen, Code-Review, Testabdeckung und Mutationstest auswerten |
 
 ## Einsatz in der Anforderungsanalyse
 
@@ -403,3 +403,33 @@ Die AI hat vorgeschlagen, die Frist nicht vom Modell erkennen zu lassen, sondern
 
 **Selbst getestet statt nur gebaut:** Die AI hat den Web Worker nicht nur gebaut, sondern in einem Headless-Chrome per DevTools-Protokoll durchgespielt (Dialog, Laden, Tippen, manuelles Überschreiben, „Nein“, Neuladen). Dabei fiel ein Anzeigefehler auf („Fr., 11.12..“ mit doppeltem Punkt), der vor der Übergabe behoben wurde.
 
+---
+
+# Phase 4 – Testen und Qualität
+
+**Tool:** Claude Code. Alle Details, Zahlen und Befunde stehen in [testing.md](testing.md); hier nur das Wichtigste zum AI-Einsatz.
+
+**Prompt zum Start (sinngemäß):**
+> „Hier ist die Aufgabenstellung für Phase 4. Prüfe, was schon da ist, und ergänze die fehlenden Punkte.“
+
+## 1. Testfälle mit AI erzeugt
+
+Die AI hat Testfälle nach Äquivalenzklassen und Grenzwerten erzeugt und die erwarteten Werte aus requirements.md und api.md abgeleitet, nicht aus dem Code. Ergebnis: 158 neue Tests (49 → 207), davon 52 Integrationstests für API und Datenbank. Testabdeckung 44 % → 97 % der Anweisungen.
+
+## 2. AI-Code-Review findet Fehler im AI-Code aus Phase 3
+
+Der Review aus vier Blickwinkeln (Sicherheit, Korrektheit, Fehlerbehandlung, Datum und Text) fand vier Fehler, die Tests, Linter und manuelle Tests in Phase 3 nicht gezeigt hatten. Beispiel: `z.email().trim()` sah richtig aus, hat aber nie Leerzeichen entfernt, weil `trim()` in Zod 4 erst nach der Prüfung läuft. Alle vier sind behoben und mit Tests abgesichert ([testing.md, Kapitel 7](testing.md#7-systematischer-ai-code-review)).
+
+## 3. Auch AI-Tests können falsch oder unvollständig sein
+
+- Eine Erwartung war falsch (Verhalten von Zod 4 falsch angenommen).
+- Zwei Tests waren unvollständig: Sie wären auch grün geblieben, wenn der Filter `user_id` im Code fehlt. Die Abdeckung zeigte das nicht, erst der **Mutationstest** (absichtlich eingebaute Fehler).
+- Ein Befund im Review war ein Fehlalarm.
+
+**Lehre:** Ein grüner Test sagt nur etwas, wenn er bei falschem Code rot wird. Deshalb prüfen wir die Tests selbst mit `npm run test:mutations`.
+
+## 4. Auch der AI-Review selbst war unvollständig
+
+Der erste Review klang vollständig, hatte aber die React-Komponenten ausgelassen und Wartbarkeit und Duplikationen nicht geprüft. Aufgefallen ist das erst beim Vergleich mit der Aufgabenstellung. Der zweite Durchgang fand dort sechs weitere Fehler, z. B. dass ein alter Vorschlag im Formular stehen blieb und mitgespeichert worden wäre (R9). Ein Befund war wieder ein Fehlalarm (T6).
+
+**Lehre:** Bei einem AI-Review zählt nicht nur, was gefunden wurde, sondern auch, was gar nicht angeschaut wurde. Die Liste der geprüften Dateien und Fragen gehört deshalb zum Ergebnis.

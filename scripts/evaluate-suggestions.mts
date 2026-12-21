@@ -4,8 +4,7 @@
 import { pipeline } from "@huggingface/transformers";
 import { EXAMPLES, type LabeledExample } from "../src/modules/suggestions/examples.ts";
 import { MIN_SIMILARITY, suggestFromNeighbors } from "../src/modules/suggestions/neighbors.ts";
-
-const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
+import { MODEL_ID } from "../src/modules/suggestions/protocol.ts";
 
 // Soll-Bewertung (von der AI vorgeschlagen, vom Team zu prüfen), andere Formulierungen als in den Beispielen
 const TEST_SET: LabeledExample[] = [

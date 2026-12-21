@@ -9,7 +9,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "evaluate:ai": "node scripts/evaluate-suggestions.mts"
+    "evaluate:ai": "node scripts/evaluate-suggestions.mts",
+    "test:coverage": "vitest run --coverage",
+    "test:mutations": "node scripts/mutation-check.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
@@ -21,12 +23,17 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/node": "24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "5.1.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "happy-dom": "21.0.4",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "5.1.1"

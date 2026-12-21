@@ -58,7 +58,7 @@ Erinnerungen, Anpinnen und Kategorien folgen nach dem MVP. Details siehe [docs/m
 
 ### Voraussetzungen
 
-- Node.js 20.9 oder neuer (mit npm)
+- Node.js 22.12 oder neuer (mit npm); die Tests laufen mit älteren Versionen nicht
 - Ein kostenloses Konto bei [Supabase](https://supabase.com)
 
 ### 1. Abhängigkeiten installieren
@@ -109,7 +109,9 @@ Die App läuft unter <http://localhost:3000>. Fehlen Umgebungsvariablen, nennt d
 
 | Befehl | Zweck |
 |---|---|
-| `npm test` | Unit-Tests (Vitest): Priorisierungsregel und Eingabeprüfung |
+| `npm test` | alle Tests (Vitest): 143 Unit-Tests, 12 Komponententests, 52 Integrationstests für API und Datenbank; braucht keine Datenbank ([testing.md](docs/testing.md)) |
+| `npm run test:coverage` | Tests mit Testabdeckung, HTML-Bericht in `coverage/` |
+| `npm run test:mutations` | Mutationstest: Finden die Tests absichtlich eingebaute Fehler? |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript-Prüfung |
 | `npm run evaluate:ai` | Qualität der AI-Vorschläge an Testaufgaben messen (lädt das Modell, ca. 118 MB) |
@@ -135,6 +137,7 @@ Die Region Frankfurt ist in `vercel.json` festgelegt.
 | Phase 1 | Anforderungsanalyse: Problem, Zielgruppe, User Stories, Anforderungen, MoSCoW, MVP-Scope, Prüfung auf Widersprüche | ✅ abgeschlossen |
 | Phase 2 | Architektur & Design: Architekturvarianten, Technologiewahl, Architekturdiagramm, Datenmodell, API-Design, ADRs, Hosting-Vergleich | ✅ abgeschlossen |
 | Phase 3 | Implementierung des MVP mit AI-Unterstützung | ✅ abgeschlossen |
+| Phase 4 | Testen und Qualität: Teststrategie, Unit- und Integrationstests, AI-Code-Review, Testabdeckung, Mutationstest | ✅ abgeschlossen |
 
 ## Dokumentation
 
@@ -150,7 +153,8 @@ Die Region Frankfurt ist in `vercel.json` festgelegt.
 | [docs/diagrams/](docs/diagrams/) | Architektur- und Sequenzdiagramm als Bild |
 | [docs/adr/](docs/adr/) | Architecture Decision Records |
 | [docs/implementation.md](docs/implementation.md) | Implementierung: Projektstruktur, technische Entscheidungen, Abweichungen von der Architektur |
-| [docs/ai-usage.md](docs/ai-usage.md) | Einsatz von AI in Phase 1 bis 3 und Reflexion |
+| [docs/testing.md](docs/testing.md) | Teststrategie, Tests, Testabdeckung, Ergebnisse des AI-Code-Reviews |
+| [docs/ai-usage.md](docs/ai-usage.md) | Einsatz von AI in Phase 1 bis 4 und Reflexion |
 
 ## Team
 

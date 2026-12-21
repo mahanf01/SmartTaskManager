@@ -44,6 +44,16 @@ function getWorker(): Worker {
       request?.resolve(data.result);
     }
   };
+  // Der Worker selbst startet nicht (z. B. Skript nicht ladbar): Er antwortet dann nie. Alle
+  // wartenden Anfragen beenden, der nächste Versuch bekommt einen neuen Worker (Review R13).
+  worker.onerror = (event) => {
+    worker?.terminate();
+    worker = null;
+    const waiting = [...pending.values()];
+    pending.clear();
+    setStatus({ state: "error", percent: 0 });
+    waiting.forEach((request) => request.reject(new Error(event.message || "Web Worker nicht verfügbar")));
+  };
   return worker;
 }
 

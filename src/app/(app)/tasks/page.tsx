@@ -52,7 +52,7 @@ export default function OpenTasksPage() {
                 rank={index + 1}
                 onComplete={() => complete(task.id)}
                 onUpdate={(values) => update(task.id, values)}
-                onProgress={(progress) => void setProgress(task.id, progress)}
+                onProgress={(progress) => setProgress(task.id, progress)}
                 onDelete={() => remove(task)}
               />
             ))}

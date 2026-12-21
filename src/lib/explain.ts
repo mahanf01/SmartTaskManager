@@ -1,11 +1,12 @@
 // Begründung der Reihenfolge, z. B. „Frist in 5 Tagen, noch 1,5 Tage Arbeit: 3,5 Tage Puffer · Wichtigkeit 8“.
 
+import { daysBetween } from "@/modules/prioritization/dates";
 import { days, formatNumber } from "./labels";
 import type { TaskDto } from "./task-types";
 
 type Explainable = Pick<
   TaskDto,
-  "importance" | "timeSensitivity" | "createdAt" | "daysLeft" | "remainingDays" | "bufferDays" | "dueDate"
+  "importance" | "urgency" | "timeSensitivity" | "createdAt" | "daysLeft" | "remainingDays" | "bufferDays" | "dueDate"
 >;
 
 function timePart(task: Explainable, today: string): string {
@@ -13,7 +14,7 @@ function timePart(task: Explainable, today: string): string {
 
   if (daysLeft === null || daysLeft === undefined) {
     if (task.timeSensitivity !== "high") return "keine Frist";
-    const open = Math.max(0, Math.round((Date.parse(today) - Date.parse(task.createdAt.slice(0, 10))) / 86_400_000));
+    const open = Math.max(0, daysBetween(task.createdAt.slice(0, 10), today));
     return open === 0 ? "keine Frist, zeitkritisch" : `keine Frist, seit ${days(open)} offen, zeitkritisch`;
   }
   if (daysLeft < 0) return `überfällig seit ${days(-daysLeft)}`;
@@ -29,6 +30,7 @@ function timePart(task: Explainable, today: string): string {
 /** Kurze Begründung für eine Aufgabe der offenen Liste. `today` im Format YYYY-MM-DD. */
 export function explain(task: Explainable, today: string): string {
   const parts = [timePart(task, today), `Wichtigkeit ${task.importance}`];
-  if (task.timeSensitivity === "low" && task.dueDate && (task.daysLeft ?? 0) > 0) parts.push("kann noch warten");
+  // Nur in der ruhigen Phase (D = 1), sonst widerspricht es „wird knapp“ oder „Frist morgen“ (Review R14)
+  if (task.timeSensitivity === "low" && task.dueDate && task.urgency === 1) parts.push("kann noch warten");
   return parts.join(" · ");
 }
