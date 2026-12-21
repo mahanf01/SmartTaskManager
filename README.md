@@ -12,8 +12,7 @@ Viele Menschen haben zu viele Aufgaben und wissen nicht, womit sie anfangen soll
 
 - Aufgaben mit **Frist** und **Wichtigkeit (1–10)** anlegen
 - Die App **sortiert automatisch**: je näher die Frist und je höher die Wichtigkeit, desto weiter oben steht die Aufgabe
-- Nutzer können Aufgaben **anpinnen**, wenn sie mit der Sortierung nicht einverstanden sind
-- **Erinnerungen** in der App vor Ablauf der Frist
+- Später geplant, noch nicht umgesetzt: Aufgaben **anpinnen** und **Erinnerungen** vor Ablauf der Frist
 
 ## Zielgruppe
 
@@ -56,10 +55,15 @@ Erinnerungen, Anpinnen und Kategorien folgen nach dem MVP. Details siehe [docs/m
 
 ## Setup und Start
 
+Die App läuft komplett lokal: Next.js auf deinem Rechner, die Datenbank (Supabase) in Docker. Ein Cloud-Konto ist dafür nicht nötig. Internet braucht nur der erste Start (Docker-Images) und die AI-Vorschläge, wenn man sie einschaltet (das Modell kommt von Hugging Face).
+
 ### Voraussetzungen
 
 - Node.js 22.12 oder neuer (mit npm); die Tests laufen mit älteren Versionen nicht
-- Ein kostenloses Konto bei [Supabase](https://supabase.com)
+- Docker, gestartet: unter Windows und macOS [Docker Desktop](https://www.docker.com/products/docker-desktop/), unter Linux Docker Engine
+- Freie Ports 3000 (App) und 54321–54323 (Datenbank, Studio)
+
+Getestet unter Linux. macOS und Windows sollten mit Docker Desktop genauso funktionieren, wurden aber nicht ausprobiert.
 
 ### 1. Abhängigkeiten installieren
 
@@ -69,33 +73,31 @@ cd SmartTaskManager
 npm ci
 ```
 
-`npm ci` installiert genau die Versionen aus `package-lock.json`.
+`npm ci` installiert genau die Versionen aus `package-lock.json`, auch die Supabase-CLI.
 
-### 2. Supabase-Projekt anlegen (einmalig pro Team)
+### 2. Datenbank starten
 
-1. Auf supabase.com ein neues Projekt anlegen, **Region: Frankfurt (eu-central-1)**. Die Region lässt sich später nicht ändern (NF5).
-2. **E-Mail-Bestätigung ausschalten:** Authentication → Sign In / Providers → Email → „Confirm email“ deaktivieren (requirements.md #15). Ohne diesen Schritt schlägt die Registrierung fehl.
-3. **Mindestlänge des Passworts:** im selben Bereich auf 8 Zeichen setzen (US1).
-4. **Tabelle anlegen:** SQL Editor öffnen und die Migrationen der Reihe nach ausführen (Inhalt einfügen, „Run“):
-   1. [`supabase/migrations/20261207120000_create_tasks.sql`](supabase/migrations/20261207120000_create_tasks.sql)
-   2. [`supabase/migrations/20261208120000_add_effort_progress_sensitivity.sql`](supabase/migrations/20261208120000_add_effort_progress_sensitivity.sql)
-   3. [`supabase/migrations/20261208130000_add_effort_multi_week.sql`](supabase/migrations/20261208130000_add_effort_multi_week.sql)
+```bash
+npm run db:start
+```
+
+Beim ersten Mal lädt Docker die Images von Supabase, das dauert einige Minuten. Danach passiert automatisch:
+
+- die Migrationen aus [`supabase/migrations/`](supabase/migrations/) legen die Tabelle mit allen Zugriffsregeln an
+- [`supabase/seed.sql`](supabase/seed.sql) legt ein Demo-Konto mit 19 Beispielaufgaben an. Ihre Fristen gelten ab dem ersten Start; `npm run db:reset` setzt sie auf heute zurück
+- die Einstellungen aus [`supabase/config.jsonc`](supabase/config.jsonc) gelten: keine E-Mail-Bestätigung, Passwort mindestens 8 Zeichen
 
 ### 3. Zugangsdaten eintragen
 
 ```bash
-cp .env.example .env.local
+npm run --silent db:env > .env.local
 ```
 
-In `.env.local` die drei Werte aus dem Supabase-Dashboard eintragen (Project Settings → API Keys, Project URL unter Data API bzw. „Connect“):
+Das schreibt Adresse und Keys der lokalen Datenbank nach `.env.local` und überschreibt eine vorhandene Datei. Diese Keys gelten nur auf deinem Rechner. Unter Windows in PowerShell stattdessen:
 
-| Variable | Wert |
-|---|---|
-| `SUPABASE_URL` | Project URL, z. B. `https://abcdefghijklm.supabase.co` |
-| `SUPABASE_PUBLISHABLE_KEY` | Publishable Key (`sb_publishable_…`) |
-| `SUPABASE_SECRET_KEY` | Secret Key (`sb_secret_…`), nur für „Konto löschen“ |
-
-`.env.local` ist in `.gitignore` und wird nie committet. Der Secret Key umgeht alle Zugriffsregeln der Datenbank: nicht weitergeben, nicht in den Code schreiben.
+```powershell
+npm run --silent db:env | Out-File -Encoding utf8 .env.local
+```
 
 ### 4. Starten
 
@@ -103,13 +105,22 @@ In `.env.local` die drei Werte aus dem Supabase-Dashboard eintragen (Project Set
 npm run dev
 ```
 
-Die App läuft unter <http://localhost:3000>. Fehlen Umgebungsvariablen, nennt die Fehlermeldung die fehlenden Namen.
+Die App läuft unter <http://localhost:3000>. Anmelden mit dem Demo-Konto **demo@example.com** / **demo1234** oder ein neues Konto registrieren (eine beliebige Adresse im E-Mail-Format reicht).
+
+Die Datenbank selbst siehst du in Supabase Studio unter <http://127.0.0.1:54323>.
+
+### Datenbank stoppen oder zurücksetzen
+
+| Befehl | Zweck |
+|---|---|
+| `npm run db:stop` | Datenbank stoppen, die Daten bleiben erhalten |
+| `npm run db:reset` | alle lokalen Daten löschen, Migrationen und Demo-Daten neu einspielen |
 
 ### Weitere Befehle
 
 | Befehl | Zweck |
 |---|---|
-| `npm test` | alle Tests (Vitest): 143 Unit-Tests, 12 Komponententests, 52 Integrationstests für API und Datenbank; braucht keine Datenbank ([testing.md](docs/testing.md)) |
+| `npm test` | alle Tests (Vitest): 143 Unit-Tests, 12 Komponententests, 52 Integrationstests für API und Datenbank; braucht weder Docker noch Internet ([testing.md](docs/testing.md)) |
 | `npm run test:coverage` | Tests mit Testabdeckung, HTML-Bericht in `coverage/` |
 | `npm run test:mutations` | Mutationstest: Finden die Tests absichtlich eingebaute Fehler? |
 | `npm run lint` | ESLint |
@@ -117,18 +128,16 @@ Die App läuft unter <http://localhost:3000>. Fehlen Umgebungsvariablen, nennt d
 | `npm run evaluate:ai` | Qualität der AI-Vorschläge an Testaufgaben messen (lädt das Modell, ca. 118 MB) |
 | `npm run build` und `npm start` | Produktions-Build lokal starten |
 
-### Deployment auf Vercel
+### Mit Supabase in der Cloud statt Docker
 
-Entweder das Repository in Vercel importieren oder mit der CLI aus dem Projektordner deployen:
+So läuft die [Live-Version](https://smarttaskmanager-amber.vercel.app):
 
-```bash
-npx vercel login
-npx vercel link
-npx vercel env add SUPABASE_URL production   # ebenso die beiden Keys
-npx vercel deploy --prod
-```
+1. Auf supabase.com ein Projekt anlegen, **Region: Frankfurt (eu-central-1)** (NF5).
+2. Authentication → Sign In / Providers → Email: „Confirm email“ ausschalten (requirements.md #15) und die Mindestlänge des Passworts auf 8 setzen (US1).
+3. Im SQL Editor die Dateien aus [`supabase/migrations/`](supabase/migrations/) der Reihe nach ausführen.
+4. `cp .env.example .env.local` und die drei Werte aus Project Settings → API Keys eintragen. Der Secret Key umgeht alle Zugriffsregeln: nie weitergeben, nie committen.
 
-Die Region Frankfurt ist in `vercel.json` festgelegt.
+Deployt ist die App auf Vercel (Region Frankfurt, festgelegt in `vercel.json`) mit denselben drei Umgebungsvariablen und `ONNXRUNTIME_NODE_INSTALL=skip`. Details in [docs/implementation.md](docs/implementation.md).
 
 ## Projektphasen
 
