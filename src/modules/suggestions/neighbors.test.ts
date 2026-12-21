@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { LabeledExample } from "./examples";
-import { leaveOneOut, suggestFromNeighbors } from "./neighbors";
+import { EFFORT_LEVELS, TIME_SENSITIVITIES } from "@/modules/prioritization/prioritize";
+import { EXAMPLES, type LabeledExample } from "./examples";
+import { leaveOneOut, MIN_SIMILARITY, suggestFromNeighbors } from "./neighbors";
 
 const examples: LabeledExample[] = [
   { text: "Küche putzen", importance: 4, effort: "small", timeSensitivity: "high" },
@@ -77,5 +78,46 @@ describe("suggestFromNeighbors", () => {
       expect(generalOnly.fromPersonal).toBe(0);
       expect(generalOnly.importanceWithinOne).toBeCloseTo(1 / 3); // Küche: Beispiele sagen 3–4 statt 6
     });
+  });
+});
+
+// Phase 4: ergänzte Grenzfälle
+describe("Grenzfälle", () => {
+  it("liefert ohne eigene Aufgaben und ohne Treffer leere Messwerte statt NaN", () => {
+    const empty = leaveOneOut({ vectors, examples }, { vectors: [], examples: [] });
+    expect(empty).toEqual({ count: 0, importanceWithinOne: 0, effortCorrect: 0, sensitivityCorrect: 0, fromPersonal: 0 });
+  });
+
+  it("zählt Aufwand und Zeitempfindlichkeit als richtig, wenn sie passen", () => {
+    const personal = {
+      vectors: [[1, 0]],
+      examples: [{ text: "Küche", importance: 4, effort: "small" as const, timeSensitivity: "high" as const }],
+    };
+    expect(leaveOneOut({ vectors, examples }, personal)).toMatchObject({
+      count: 1,
+      effortCorrect: 1,
+      sensitivityCorrect: 1,
+      importanceWithinOne: 1,
+    });
+  });
+
+  it("macht ab genau MIN_SIMILARITY einen Vorschlag, knapp darunter nicht", () => {
+    const one = { vectors: [[1, 0]], examples: [examples[0]] };
+    const at = (sim: number) => suggestFromNeighbors([sim, Math.sqrt(1 - sim * sim)], one);
+    expect(at(MIN_SIMILARITY)).not.toBeNull();
+    expect(at(MIN_SIMILARITY - 0.01)).toBeNull();
+  });
+});
+
+describe("allgemeine Beispiele (examples.ts)", () => {
+  it("sind gültig: Wichtigkeit 1–10, bekannte Stufen, keine doppelten Texte", () => {
+    for (const e of EXAMPLES) {
+      expect(e.importance).toBeGreaterThanOrEqual(1);
+      expect(e.importance).toBeLessThanOrEqual(10);
+      expect(EFFORT_LEVELS).toContain(e.effort);
+      expect(TIME_SENSITIVITIES).toContain(e.timeSensitivity);
+    }
+    const texts = EXAMPLES.map((e) => e.text.toLowerCase());
+    expect(new Set(texts).size).toBe(texts.length);
   });
 });

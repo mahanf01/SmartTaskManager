@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, isValidDate } from "./dates";
+import { addDays, daysBetween, isValidDate, makeDate, weekdayOf } from "./dates";
 import { prioritize, priorityOf, urgencyOf, type PrioritizableTask } from "./prioritize";
 
 const TODAY = "2026-11-23";
@@ -196,5 +196,47 @@ describe("dates", () => {
     expect(isValidDate("2026-02-30")).toBe(false);
     expect(isValidDate("23.11.2026")).toBe(false);
     expect(isValidDate("2026-1-5")).toBe(false);
+  });
+});
+
+// Phase 4: ergänzte Grenzfälle
+describe("dates – Hilfsfunktionen", () => {
+  it("addDays und weekdayOf über Monats- und Jahresgrenzen", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2028-03-01", -1)).toBe("2028-02-29");
+    expect(weekdayOf("2026-12-07")).toBe(1); // Montag
+    expect(weekdayOf("2026-12-13")).toBe(0); // Sonntag
+  });
+
+  it("makeDate prüft den Kalender und füllt mit Nullen auf", () => {
+    expect(makeDate(2026, 3, 5)).toBe("2026-03-05");
+    expect(makeDate(2027, 2, 29)).toBeNull();
+    expect(makeDate(2026, 13, 1)).toBeNull();
+  });
+
+  it("wirft bei falschem Format statt still falsch zu rechnen", () => {
+    expect(() => daysBetween("23.11.2026", "2026-11-24")).toThrow("Ungültiges Datum");
+  });
+});
+
+describe("prioritize – Gleichstand bei Fristen", () => {
+  it("stellt die frühere Frist vor die spätere, egal in welcher Reihenfolge sie kommen", () => {
+    // beide Wichtigkeit 5, Frist in 10 bzw. 12 Tagen → beide D = 1, Score 3,4
+    const a = task("später", 5, "2026-12-05");
+    const b = task("früher", 5, "2026-12-03");
+    expect(prioritize([a, b], TODAY).map((t) => t.title)).toEqual(["früher", "später"]);
+    expect(prioritize([b, a], TODAY).map((t) => t.title)).toEqual(["früher", "später"]);
+  });
+
+  it("vergleicht createdAt als Zeitpunkt, auch bei gemischtem Format (+00:00 und Z)", () => {
+    const result = prioritize(
+      [task("neu", 5, null, "2026-11-20T10:00:00Z"), task("alt", 5, null, "2026-11-20T09:00:00.000000+00:00")],
+      TODAY,
+    );
+    expect(result.map((t) => t.title)).toEqual(["alt", "neu"]);
+  });
+
+  it("ist bei leerer Liste leer", () => {
+    expect(prioritize([], TODAY)).toEqual([]);
   });
 });

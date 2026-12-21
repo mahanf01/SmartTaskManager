@@ -40,3 +40,31 @@ describe("explain", () => {
     );
   });
 });
+
+// Phase 4: ergänzte Grenzfälle
+describe("explain – Einzahl, heute angelegt, ohne Puffer", () => {
+  it("schreibt „1 Tag“ in der Einzahl", () => {
+    expect(explain({ ...base, daysLeft: 2, remainingDays: 1, bufferDays: 1 }, TODAY)).toBe(
+      "Frist in 2 Tagen, noch 1 Tag Arbeit: 1 Tag Puffer · Wichtigkeit 8",
+    );
+  });
+
+  it("zeitkritisch ohne Frist, heute angelegt", () => {
+    const noDeadline = { ...base, dueDate: null, daysLeft: null, bufferDays: null, timeSensitivity: "high" as const };
+    expect(explain({ ...noDeadline, createdAt: "2026-12-07T08:00:00Z" }, TODAY)).toBe(
+      "keine Frist, zeitkritisch · Wichtigkeit 8",
+    );
+  });
+
+  it("kommt mit fehlenden Feldern aus der erledigten Liste zurecht", () => {
+    const minimal = { importance: 8, timeSensitivity: "normal" as const, createdAt: base.createdAt, dueDate: null };
+    expect(explain(minimal, TODAY)).toBe("keine Frist · Wichtigkeit 8");
+    expect(explain({ ...base, remainingDays: undefined, bufferDays: undefined }, TODAY)).toBe(
+      "Frist in 5 Tagen · Wichtigkeit 8",
+    );
+  });
+
+  it("sagt bei niedriger Zeitempfindlichkeit nicht „kann noch warten“, wenn die Frist heute ist", () => {
+    expect(explain({ ...base, timeSensitivity: "low", daysLeft: 0 }, TODAY)).toBe("heute fällig · Wichtigkeit 8");
+  });
+});
