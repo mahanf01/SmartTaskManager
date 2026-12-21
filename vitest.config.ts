@@ -15,7 +15,6 @@ export default defineConfig({
       exclude: [
         "src/**/*.test.ts",
         "src/test/**",
-        "src/modules/suggestions/model.ts",
         "src/modules/suggestions/worker.ts",
         "src/lib/use-tasks.ts",
         "src/lib/task-types.ts",

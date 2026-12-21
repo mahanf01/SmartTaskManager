@@ -7,6 +7,7 @@ const base = {
   timeSensitivity: "normal" as const,
   createdAt: "2026-12-01T10:00:00.000Z",
   dueDate: "2026-12-12",
+  urgency: 5,
   daysLeft: 5,
   remainingDays: 0,
   bufferDays: 5,
@@ -35,7 +36,7 @@ describe("explain", () => {
     expect(explain({ ...noDeadline, timeSensitivity: "high" }, TODAY)).toBe(
       "keine Frist, seit 6 Tagen offen, zeitkritisch · Wichtigkeit 8",
     );
-    expect(explain({ ...base, timeSensitivity: "low" }, TODAY)).toBe(
+    expect(explain({ ...base, timeSensitivity: "low", urgency: 1 }, TODAY)).toBe(
       "Frist in 5 Tagen · Wichtigkeit 8 · kann noch warten",
     );
   });
@@ -66,5 +67,14 @@ describe("explain – Einzahl, heute angelegt, ohne Puffer", () => {
 
   it("sagt bei niedriger Zeitempfindlichkeit nicht „kann noch warten“, wenn die Frist heute ist", () => {
     expect(explain({ ...base, timeSensitivity: "low", daysLeft: 0 }, TODAY)).toBe("heute fällig · Wichtigkeit 8");
+  });
+
+  it("widerspricht sich nicht: „wird knapp“ und „kann noch warten“ nie zusammen (Review R14)", () => {
+    // Bachelorarbeit: 14 Tage Arbeit, 10 Tage Zeit, Dringlichkeit 10
+    const thesis = { ...base, timeSensitivity: "low" as const, urgency: 10, daysLeft: 10, remainingDays: 14, bufferDays: -4 };
+    expect(explain(thesis, TODAY)).toBe("Frist in 10 Tagen, noch 14 Tage Arbeit: wird knapp · Wichtigkeit 8");
+    expect(explain({ ...base, timeSensitivity: "low", urgency: 8, daysLeft: 1, bufferDays: 1 }, TODAY)).toBe(
+      "Frist morgen · Wichtigkeit 8",
+    );
   });
 });

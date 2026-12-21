@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { EFFORT_LABELS, SENSITIVITY_LABELS } from "@/lib/labels";
 import { localToday } from "@/lib/local-date";
 import { loadPersonalExamples } from "@/lib/personal-examples";
@@ -12,6 +12,7 @@ import {
 } from "@/modules/prioritization/prioritize";
 import type { LabeledExample } from "@/modules/suggestions/examples";
 import { suggest } from "@/modules/suggestions/model";
+import type { Suggestion } from "@/modules/suggestions/neighbors";
 import { parseDueDate } from "@/modules/suggestions/parse-due-date";
 import { AiSwitch, useAiSuggestions } from "./AiSuggestionsProvider";
 
@@ -23,7 +24,9 @@ export interface TaskFormValues {
   timeSensitivity: TimeSensitivity;
 }
 
-type Field = "dueDate" | "importance" | "effort" | "timeSensitivity";
+/** Felder, die das AI-Modell vorschlägt */
+const AI_FIELDS = ["importance", "effort", "timeSensitivity"] as const;
+type Field = "dueDate" | (typeof AI_FIELDS)[number];
 
 const EMPTY: TaskFormValues = { title: "", dueDate: null, importance: 5, effort: null, timeSensitivity: "normal" };
 const IMPORTANCE_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -84,10 +87,29 @@ export function TaskForm({
     markSuggested([field], false);
   }
 
+  /**
+   * Füllt alle Felder aus, die der Nutzer nicht selbst geändert hat. Ohne Vorschlag gelten wieder
+   * die Standardwerte, sonst blieben die Werte zum vorigen Titel stehen (docs/testing.md, Review R9).
+   */
+  function applySuggestion(suggestion: Suggestion | null) {
+    const values = suggestion ?? EMPTY;
+    const free = AI_FIELDS.filter((field) => !touched.current.has(field));
+    if (free.includes("importance")) setImportance(values.importance);
+    if (free.includes("effort")) setEffort(values.effort ?? "");
+    if (free.includes("timeSensitivity")) setTimeSensitivity(values.timeSensitivity);
+    markSuggested([...free], suggestion !== null);
+
+    if (!suggestion) return setAiHint(null);
+    const similar = `„${suggestion.similarTo.join("“ und „")}“`;
+    setAiHint(
+      suggestion.source === "personal" ? `✨ aus deiner erledigten Aufgabe ${similar}` : `✨ ähnlich wie ${similar}`,
+    );
+  }
+
   function changeTitle(value: string) {
     setTitle(value);
     if (!creating) return;
-    if (value.trim().length < 3) setAiHint(null);
+    if (value.trim().length < 3) applySuggestion(null);
     if (touched.current.has("dueDate")) return;
     const found = parseDueDate(value, localToday()).dueDate;
     if (found) {
@@ -98,6 +120,8 @@ export function TaskForm({
       markSuggested(["dueDate"], false);
     }
   }
+
+  const onSuggestion = useEffectEvent(applySuggestion);
 
   // Während des Tippens: nach einer kurzen Pause Vorschlag vom Modell (läuft im Web Worker)
   useEffect(() => {
@@ -111,29 +135,7 @@ export function TaskForm({
         // eigene erledigte Aufgaben als Beispiele (US17); ohne sie geht es mit den allgemeinen weiter
         personal.current ??= loadPersonalExamples().catch(() => []);
         const suggestion = await suggest(text, await personal.current);
-        if (!active) return;
-        if (!suggestion) {
-          setAiHint(null);
-          return;
-        }
-        const filled: Field[] = [];
-        if (!touched.current.has("importance")) {
-          setImportance(suggestion.importance);
-          filled.push("importance");
-        }
-        if (!touched.current.has("effort")) {
-          setEffort(suggestion.effort);
-          filled.push("effort");
-        }
-        if (!touched.current.has("timeSensitivity")) {
-          setTimeSensitivity(suggestion.timeSensitivity);
-          filled.push("timeSensitivity");
-        }
-        markSuggested(filled, true);
-        const similar = `„${suggestion.similarTo.join("“ und „")}“`;
-        setAiHint(
-          suggestion.source === "personal" ? `✨ aus deiner erledigten Aufgabe ${similar}` : `✨ ähnlich wie ${similar}`,
-        );
+        if (active) onSuggestion(suggestion);
       } catch (error) {
         console.error(error);
       }
@@ -148,12 +150,9 @@ export function TaskForm({
   function reset() {
     setTitle("");
     setDueDate("");
-    setImportance(5);
-    setEffort("");
-    setTimeSensitivity("normal");
-    setSuggested(new Set());
-    setAiHint(null);
     touched.current = new Set();
+    applySuggestion(null);
+    setSuggested(new Set());
     personal.current = null;
   }
 

@@ -13,12 +13,28 @@ export function ProgressSlider({
 }: {
   title: string;
   value: number;
-  onCommit: (progress: number) => void;
+  /** speichert; false, wenn das nicht geklappt hat */
+  onCommit: (progress: number) => Promise<boolean>;
 }) {
   const [current, setCurrent] = useState(value);
+  /** zuletzt gesendeter Wert, bis die Liste neu geladen ist: Loslassen und Blur speichern sonst doppelt (Review R12) */
+  const [sent, setSent] = useState<number | null>(null);
 
-  function commit() {
-    if (current !== value) onCommit(current);
+  // Neuer Wert vom Server: übernehmen, ohne das Element neu zu erzeugen (sonst geht der Tastaturfokus verloren, Review R11)
+  const [known, setKnown] = useState(value);
+  if (value !== known) {
+    setKnown(value);
+    setCurrent(value);
+    setSent(null);
+  }
+
+  async function commit() {
+    if (current === (sent ?? value)) return;
+    setSent(current);
+    if ((await onCommit(current)) === false) {
+      setSent(null);
+      setCurrent(value);
+    }
   }
 
   return (

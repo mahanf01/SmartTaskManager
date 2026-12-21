@@ -21,7 +21,7 @@ export function TaskItem({
   rank: number;
   onComplete: () => void;
   onUpdate: (values: TaskFormValues) => Promise<boolean>;
-  onProgress: (progress: number) => void;
+  onProgress: (progress: number) => Promise<boolean>;
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -57,6 +57,8 @@ export function TaskItem({
     >
       <input
         type="checkbox"
+        // Offene Aufgaben sind nie abgehakt; schlägt das Speichern fehl, bleibt das Kästchen leer (Review R10)
+        checked={false}
         aria-label={`„${task.title}“ als erledigt markieren`}
         onChange={onComplete}
         className="size-5 accent-indigo-700"
@@ -78,7 +80,7 @@ export function TaskItem({
         </p>
         {task.effort && task.effort !== "small" && (
           <div className="mt-2">
-            <ProgressSlider key={task.progress} title={task.title} value={task.progress} onCommit={onProgress} />
+            <ProgressSlider title={task.title} value={task.progress} onCommit={onProgress} />
           </div>
         )}
       </div>

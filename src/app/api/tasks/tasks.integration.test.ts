@@ -99,6 +99,14 @@ describe("POST /api/tasks", () => {
     expect(Object.keys(body.error.fields).sort()).toEqual(["dueDate", "importance", "progress", "title"]);
   });
 
+  it("erlaubt 200 Zeichen im Titel und lehnt 201 mit 400 ab, bevor die Datenbank antwortet", async () => {
+    expect((await create({ title: "a".repeat(200) })).status).toBe(201);
+    const { status, body } = await create({ title: "a".repeat(201) });
+    expect(status).toBe(400);
+    expect(body.error.fields).toHaveProperty("title");
+    expect(db.current.tasks).toHaveLength(1);
+  });
+
   it("verlangt JSON (415, CSRF-Schutz) und gültiges JSON (400)", async () => {
     const form = await read(
       await POST(request("POST", "/api/tasks", "title=x", { "Content-Type": "application/x-www-form-urlencoded" })),
